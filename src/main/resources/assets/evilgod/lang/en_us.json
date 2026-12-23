@@ -1,0 +1,21 @@
+{
+ "item.evilgod.sogetsu": "Sogetsu Twin Blade",
+ "key.categories.evilgod": "Evil God",
+ "key.evilgod.wheel": "Open skill wheel",
+ "screen.evilgod.wheel": "Skill wheel",
+ "screen.evilgod.hint": "Scroll to turn, click to choose, then right-click in the world",
+ "skill.evilgod.0": "Summon Sogetsu",
+ "skill.evilgod.0.desc": "A satanic circle grants the twin blades",
+ "skill.evilgod.1": "Lucifer Descends",
+ "skill.evilgod.1.desc": "Erase everything around you",
+ "skill.evilgod.2": "Half Demon God",
+ "skill.evilgod.2.desc": "Four right wings and a crown",
+ "skill.evilgod.3": "Demon God",
+ "skill.evilgod.3.desc": "The full eight-winged form",
+ "msg.evilgod.on": "You are the demon god. Press V for the skill wheel",
+ "msg.evilgod.off": "You are human again",
+ "msg.evilgod.need": "Use /evilgod first",
+ "msg.evilgod.claim": "Right-click to take the demon power and weapons",
+ "msg.evilgod.armed": "Ready: %s (right-click)",
+ "msg.evilgod.already": "Already in this form"
+}

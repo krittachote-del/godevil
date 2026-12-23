@@ -1,0 +1,21 @@
+{
+ "item.evilgod.sogetsu": "ดาบคู่โซเงะสึ",
+ "key.categories.evilgod": "เทพปีศาจ",
+ "key.evilgod.wheel": "เปิดวงล้อสกิล",
+ "screen.evilgod.wheel": "วงล้อสกิล",
+ "screen.evilgod.hint": "เลื่อนเมาส์เพื่อหมุน คลิกเพื่อเลือก แล้วคลิกขวาในโลกเพื่อใช้",
+ "skill.evilgod.0": "อัญเชิญโซเงะสึ",
+ "skill.evilgod.0.desc": "วงเวทย์ซาตานมอบดาบคู่",
+ "skill.evilgod.1": "ลูซิเฟอร์จุติ",
+ "skill.evilgod.1.desc": "ลบทุกสิ่งรอบตัว",
+ "skill.evilgod.2": "ครึ่งเทพปีศาจ",
+ "skill.evilgod.2.desc": "สี่ปีกขวาและมงกุฎ พลังอนันต์",
+ "skill.evilgod.3": "เทพปีศาจ",
+ "skill.evilgod.3.desc": "ร่างสมบูรณ์ แปดปีก",
+ "msg.evilgod.on": "คุณคือเทพปีศาจแล้ว กด V เพื่อเปิดวงล้อสกิล",
+ "msg.evilgod.off": "คืนร่างมนุษย์แล้ว",
+ "msg.evilgod.need": "ใช้คำสั่ง /evilgod ก่อน",
+ "msg.evilgod.claim": "คลิกขวาเพื่อรับพลังปีศาจและอาวุธ",
+ "msg.evilgod.armed": "พร้อมใช้: %s (คลิกขวา)",
+ "msg.evilgod.already": "อยู่ในร่างนี้แล้ว"
+}

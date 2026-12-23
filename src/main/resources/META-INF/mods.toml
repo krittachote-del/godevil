@@ -1,0 +1,32 @@
+modLoader="javafml"
+loaderVersion="[47,)"
+license="All Rights Reserved"
+[[mods]]
+modId="evilgod"
+version="1.0.0"
+displayName="Evil God"
+description="/evilgod - become the demon god"
+[[dependencies.evilgod]]
+modId="forge"
+mandatory=true
+versionRange="[47,)"
+ordering="NONE"
+side="BOTH"
+[[dependencies.evilgod]]
+modId="minecraft"
+mandatory=true
+versionRange="[1.20.1,1.21)"
+ordering="NONE"
+side="BOTH"
+[[dependencies.evilgod]]
+modId="epicfight"
+mandatory=false
+versionRange="[20,)"
+ordering="AFTER"
+side="BOTH"
+[[dependencies.evilgod]]
+modId="efn"
+mandatory=false
+versionRange="[0,)"
+ordering="AFTER"
+side="BOTH"

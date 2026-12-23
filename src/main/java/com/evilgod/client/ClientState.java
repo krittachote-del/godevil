@@ -1,0 +1,88 @@
+package com.evilgod.client;
+
+import com.evilgod.Net;
+import com.evilgod.Skills;
+import net.minecraft.client.Minecraft;
+import net.minecraft.world.phys.Vec3;
+import java.util.*;
+
+public class ClientState {
+    public static int ticks;
+    public static int armed = -1;
+    public static final Map<Integer, Look> LOOKS = new HashMap<>();
+    public static final List<Effect> FX = new ArrayList<>();
+
+    public static class Look {
+        public boolean demon;
+        public int form;
+        public float rightSince = -1000, leftSince = -1000;
+    }
+
+    public static class Effect {
+        public final int type, caster, extra, life;
+        public final Vec3 pos;
+        public final float yaw, start;
+        Effect(Net.Fx m, int life) {
+            type = m.type(); caster = m.caster(); extra = m.extra(); this.life = life;
+            pos = new Vec3(m.x(), m.y(), m.z());
+            yaw = m.yaw(); start = ticks;
+        }
+        public float age(float partial) { return ticks + partial - start; }
+    }
+
+    public static void onState(Net.State m) {
+        Look l = LOOKS.computeIfAbsent(m.id(), k -> new Look());
+        if (m.form() >= 2 && l.form < 2) l.rightSince = ticks;
+        if (m.form() >= 3 && l.form < 3) l.leftSince = ticks;
+        if (!m.demon()) FX.removeIf(f -> f.type == Skills.SUMMON && f.caster == m.id());
+        l.demon = m.demon();
+        l.form = m.form();
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player != null && m.id() == mc.player.getId() && !m.demon()) armed = -1;
+    }
+
+    public static void onFx(Net.Fx m) {
+        int life = switch (m.type()) {
+            case Skills.SUMMON -> 1300;
+            case Skills.LUCIFER -> 250 + m.extra();
+            case Skills.HALF -> 110;
+            case Skills.FULL -> 170;
+            default -> 40;
+        };
+        if (m.type() == Skills.CLAIM) FX.removeIf(f -> f.type == Skills.SUMMON && f.caster == m.caster());
+        Effect effect = new Effect(m, life);
+        FX.add(effect);
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player != null && m.caster() == mc.player.getId()) {
+            int length = switch (m.type()) {
+                case Skills.SUMMON -> 120;
+                case Skills.LUCIFER -> 190 + Math.min(m.extra(), 60);
+                case Skills.HALF -> 110;
+                case Skills.FULL -> 170;
+                default -> 0;
+            };
+            if (length > 0) Cutscene.start(effect, length);
+        }
+    }
+
+    /** True when the local player's floating swords can be taken. */
+    public static boolean claimReady() {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null) return false;
+        for (Effect f : FX)
+            if (f.type == Skills.SUMMON && f.caster == mc.player.getId() && f.age(0) >= 102) return true;
+        return false;
+    }
+
+    public static void tick() {
+        ticks++;
+        FX.removeIf(f -> f.age(0) > f.life);
+    }
+
+    public static void reset() {
+        Cutscene.stop();
+        FX.clear();
+        LOOKS.clear();
+        armed = -1;
+    }
+}
