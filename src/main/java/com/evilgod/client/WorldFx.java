@@ -1,11 +1,13 @@
 package com.evilgod.client;
 
+import com.evilgod.Arts;
 import com.evilgod.EvilGod;
 import com.evilgod.Skills;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.world.item.Item;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
@@ -105,6 +107,8 @@ public class WorldFx {
         Draw.begin();
         for (ClientState.Effect f : ClientState.FX) effect(p, cam, f, f.age(partial), items);
         for (Player pl : mc.level.players()) {
+            if (pl.getMainHandItem().is(EvilGod.SOGETSU.get()) && !pl.isInvisible() && !pl.isSpectator() && !Cutscene.active())
+                aura(p, cam, pl, partial, time, pl != mc.player || !mc.options.getCameraType().isFirstPerson());
             ClientState.Look l = ClientState.LOOKS.get(pl.getId());
             if (l == null || !l.demon || l.form < 2 || pl.isInvisible() || pl.isSpectator()) continue;
             if (pl == mc.player && mc.options.getCameraType().isFirstPerson() && !Cutscene.active()) continue;
@@ -128,6 +132,49 @@ public class WorldFx {
         Draw.flush(true);
     }
 
+    private static int color(float alpha, int rgb) { return Mth.clamp((int) alpha, 0, 255) << 24 | rgb; }
+
+    private static Player owner(ClientState.Effect f) {
+        Minecraft mc = Minecraft.getInstance();
+        return mc.level != null && mc.level.getEntity(f.caster) instanceof Player pl ? pl : null;
+    }
+
+    private static void sword(PoseStack p, MultiBufferSource items, Item item, float scale) {
+        if (scale <= .01F) return;
+        p.scale(scale, scale, scale);
+        Minecraft mc = Minecraft.getInstance();
+        mc.getItemRenderer().renderStatic(new ItemStack(item), ItemDisplayContext.NONE, 0xF000F0,
+                OverlayTexture.NO_OVERLAY, p, items, mc.level, 0);
+    }
+
+    /** Glowing crescent in the plane of the two axes, bulging toward "up". */
+    private static void arc(PoseStack p, Vector3f right, Vector3f up, float radius, float sweep, float thick, int argb) {
+        for (int i = 0; i < 20; i++) {
+            float a = -sweep / 2 + sweep * i / 20, b = -sweep / 2 + sweep * (i + 1) / 20;
+            float wa = thick * Mth.cos(a / sweep * Mth.PI), wb = thick * Mth.cos(b / sweep * Mth.PI);
+            quad(p, true, argb, point(right, up, a, radius), point(right, up, b, radius),
+                    point(right, up, b, radius - wb), point(right, up, a, radius - wa));
+        }
+    }
+
+    private static Vector3f point(Vector3f right, Vector3f up, float angle, float radius) {
+        return new Vector3f(up).mul(Mth.cos(angle) * radius).add(new Vector3f(right).mul(Mth.sin(angle) * radius));
+    }
+
+    /** Red and white streaks around anyone holding Sogetsu. */
+    private static void aura(PoseStack p, Vec3 cam, Player pl, float partial, float time, boolean streaks) {
+        p.pushPose();
+        move(p, pl.getPosition(partial), cam);
+        ground(p, INNER, .04F, 1.35F, time * 4, .55F);
+        if (streaks) for (int i = 0; i < 6; i++) {
+            float a = time * .13F + i * Mth.TWO_PI / 6, y = (time * .045F + i / 6F) % 1;
+            beam(p, true, color(190 * (1 - y), i % 2 == 0 ? 0xFF1228 : 0xFFF0F0),
+                    at(Mth.cos(a) * .9F, y * 1.9F, Mth.sin(a) * .9F),
+                    at(Mth.cos(a + .35F) * .9F, y * 1.9F + .45F, Mth.sin(a + .35F) * .9F), .05F);
+        }
+        p.popPose();
+    }
+
     private static void effect(PoseStack p, Vec3 cam, ClientState.Effect f, float t, MultiBufferSource items) {
         Vec3 ahead = forward(f.yaw);
         p.pushPose();
@@ -143,8 +190,8 @@ public class WorldFx {
                 }
                 if (t > 40) {
                     float rise = ramp(t, 40, 95);
-                    ItemStack sword = new ItemStack(EvilGod.SOGETSU.get());
                     for (int s = -1; s <= 1; s += 2) {
+                        ItemStack sword = new ItemStack(s < 0 ? EvilGod.SOGETSU.get() : EvilGod.ECHO.get());
                         p.pushPose();
                         float side = s * .65F;
                         p.translate(-Mth.cos(f.yaw * Mth.DEG_TO_RAD) * side, -.8F + 2.2F * rise + .07F * Mth.sin(t * .1F + s),
@@ -203,6 +250,89 @@ public class WorldFx {
                         Vector3f right = at(-Mth.cos(yaw) * 14, 0, -Mth.sin(yaw) * 14);
                         sprite(p, EYE, at(-ahead.x * 35, 20, -ahead.z * 35), right, at(0, 7 * open, 0), fade);
                     }
+                }
+            }
+            case Arts.CRESCENT -> {
+                move(p, f.pos, cam);
+                float yaw = f.yaw * Mth.DEG_TO_RAD, pitch = f.extra * Mth.DEG_TO_RAD;
+                Vector3f dir = at(-Mth.sin(yaw) * Mth.cos(pitch), -Mth.sin(pitch), Mth.cos(yaw) * Mth.cos(pitch));
+                Vector3f side = at(Mth.cos(yaw), 0, Mth.sin(yaw));
+                Vector3f lean = new Vector3f(side).cross(dir).normalize();
+                side.mul(.9F).add(lean.mul(.43F));
+                for (int ghost = 0; ghost < 5; ghost++) {
+                    float where = t - ghost * .9F;
+                    if (where < 0) continue;
+                    float alpha = (1 - ghost * .2F) * (1 - ramp(t, 17, 22));
+                    Vector3f c = new Vector3f(dir).mul(where * 1.6F - 3.4F);
+                    p.pushPose();
+                    p.translate(c.x, c.y, c.z);
+                    arc(p, side, dir, 3.4F, 2.5F, 1.5F, color(alpha * 160, 0xFF0A20));
+                    arc(p, side, dir, 3.45F, 2.3F, .5F, color(alpha * 255, 0xFFF2F2));
+                    p.popPose();
+                }
+            }
+            case Arts.STORM -> {
+                Player owner = owner(f);
+                move(p, owner == null ? f.pos : owner.getPosition(t % 1), cam);
+                float out = ramp(t, 10, 36), fade = 1 - ramp(t, 34, 42);
+                circle(p, .08F, 8.5F * ramp(t, 0, 24), t * 3, fade);
+                for (int i = 0; i < 12; i++) {
+                    float deg = i * 30 + t * 17, rad = deg * Mth.DEG_TO_RAD, r = 1.5F + 5.8F * out;
+                    p.pushPose();
+                    p.translate(Mth.cos(rad) * r, 1.1F + .25F * Mth.sin(t * .4F + i), Mth.sin(rad) * r);
+                    p.mulPose(Axis.YP.rotationDegrees(-deg));
+                    p.mulPose(Axis.ZP.rotationDegrees(-90));
+                    sword(p, items, i % 2 == 0 ? EvilGod.SOGETSU.get() : EvilGod.ECHO.get(), 1.15F * fade);
+                    p.popPose();
+                }
+                for (int i = 0; i < 4; i++) {
+                    float a = t * .55F + i * Mth.HALF_PI;
+                    Vector3f x = at(Mth.cos(a), .12F * Mth.sin(a * 2), Mth.sin(a)), z = at(-Mth.sin(a), 0, Mth.cos(a));
+                    p.pushPose();
+                    p.translate(0, .5F + i * .35F, 0);
+                    arc(p, x, z, 2 + 5.5F * out, 1.9F, .7F, color(150 * fade, i % 2 == 0 ? 0xFF1228 : 0xFFE8E8));
+                    p.popPose();
+                }
+            }
+            case Arts.DASH -> {
+                move(p, f.pos.add(0, 1, 0), cam);
+                float len = f.extra / 10F, fade = 1 - ramp(t, 14, 24);
+                Vector3f dir = at(ahead.x, 0, ahead.z), side = at(-ahead.z, 0, ahead.x);
+                beam(p, true, color(130 * fade, 0xFF1830), at(0, 0, 0), new Vector3f(dir).mul(len), .9F);
+                beam(p, true, color(255 * fade, 0xFFFFFF), at(0, 0, 0), new Vector3f(dir).mul(len), .1F);
+                for (int k = 0; k * 2.2F <= len + 1; k++) {
+                    if (t < 3 + k * .8F) break;
+                    Vector3f c = new Vector3f(dir).mul(k * 2.2F);
+                    for (int s = -1; s <= 1; s += 2) {
+                        Vector3f a = new Vector3f(side).mul(2.3F * s).add(0, 1.9F, 0).add(c);
+                        Vector3f b = new Vector3f(side).mul(-2.3F * s).add(0, -1.1F, 0).add(c);
+                        beam(p, true, color(170 * fade, 0xFF0A20), a, b, .42F);
+                        beam(p, true, color(255 * fade, 0xFFF0F0), a, b, .09F);
+                    }
+                }
+            }
+            case Arts.FALL -> {
+                move(p, f.pos, cam);
+                float fade = 1 - ramp(t, 40, 50);
+                circle(p, .1F, 10 * ramp(t, 0, 15), t * 2, fade);
+                for (int i = 0; i < 9; i++) {
+                    float k = Mth.clamp((t - (i == 0 ? 8 : i * .7F)) / 14, 0, 1);
+                    if (k <= 0) continue;
+                    float a = i * Mth.TWO_PI / 8, r = i == 0 ? 0 : 6, size = i == 0 ? 6 : 3;
+                    float x = Mth.cos(a) * r, z = Mth.sin(a) * r, y = 30 * (1 - k * k);
+                    beam(p, true, color(70 * fade, 0xFF2038), at(x, 0, z), at(x, y + size * 2, z), size * .25F);
+                    p.pushPose();
+                    p.translate(x, y + size * 1.2F, z);
+                    p.mulPose(Axis.YP.rotationDegrees(-i * 45));
+                    p.mulPose(Axis.XP.rotationDegrees(180));
+                    sword(p, items, i % 2 == 0 ? EvilGod.SOGETSU.get() : EvilGod.ECHO.get(), size * fade);
+                    p.popPose();
+                }
+                if (t >= 22) {
+                    float w = t - 22;
+                    wall(p, w * .9F, 4 * fade, color(150 * fade, 0xFF1228));
+                    wall(p, w * .55F, 7 * fade, color(110 * fade, 0xFFE0E0));
+                    if (t < 34) bolts(p, t, 7, 9, 22);
                 }
             }
             default -> {}

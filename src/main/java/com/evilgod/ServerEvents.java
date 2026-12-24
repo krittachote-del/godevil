@@ -81,7 +81,11 @@ public class ServerEvents {
     public static void login(PlayerEvent.PlayerLoggedInEvent e) { if (e.getEntity() instanceof ServerPlayer p) Skills.sync(p); }
 
     @SubscribeEvent
-    public static void respawn(PlayerEvent.PlayerRespawnEvent e) { if (e.getEntity() instanceof ServerPlayer p) Skills.sync(p); }
+    public static void respawn(PlayerEvent.PlayerRespawnEvent e) {
+        if (!(e.getEntity() instanceof ServerPlayer p)) return;
+        if (Skills.isDemon(p)) Skills.health(p);
+        Skills.sync(p);
+    }
 
     @SubscribeEvent
     public static void dimension(PlayerEvent.PlayerChangedDimensionEvent e) { if (e.getEntity() instanceof ServerPlayer p) Skills.sync(p); }

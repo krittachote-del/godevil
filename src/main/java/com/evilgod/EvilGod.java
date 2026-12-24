@@ -13,8 +13,9 @@ import net.minecraftforge.registries.RegistryObject;
 public class EvilGod {
     public static final String ID = "evilgod";
     private static final DeferredRegister<Item> ITEMS = DeferredRegister.create(ForgeRegistries.ITEMS, ID);
-    public static final RegistryObject<Item> SOGETSU = ITEMS.register("sogetsu",
-            () -> new SwordItem(Tiers.NETHERITE, 8, -2.0F, new Item.Properties().fireResistant().rarity(Rarity.EPIC)));
+    public static final RegistryObject<Item> SOGETSU = ITEMS.register("sogetsu", SogetsuItem::new);
+    // second blade shown while Sogetsu is held; never obtainable on its own
+    public static final RegistryObject<Item> ECHO = ITEMS.register("sogetsu_echo", SogetsuItem::new);
 
     public EvilGod() {
         IEventBus bus = FMLJavaModLoadingContext.get().getModEventBus();

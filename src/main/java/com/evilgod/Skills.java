@@ -13,6 +13,9 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
 import net.minecraft.world.entity.player.Player;
@@ -26,6 +29,7 @@ import java.util.*;
 public class Skills {
     public static final int SUMMON = 0, LUCIFER = 1, HALF = 2, FULL = 3, CLAIM = 4;
 
+    private static final UUID HEALTH = UUID.fromString("7d1c9a52-4a0e-4c55-9b7b-2f3e5a1d9c10");
     private static final Map<UUID, Long> BUSY = new HashMap<>();
     private static final Map<UUID, Long> CLAIMS = new HashMap<>();
     private static final List<Task> TASKS = new ArrayList<>();
@@ -63,7 +67,7 @@ public class Skills {
         ERASES.removeIf(Erase::tick);
     }
 
-    public static void clear() { TASKS.clear(); ERASES.clear(); BUSY.clear(); CLAIMS.clear(); }
+    public static void clear() { TASKS.clear(); ERASES.clear(); BUSY.clear(); CLAIMS.clear(); Arts.clear(); }
 
     public static void sync(ServerPlayer p) { Net.toTracking(p, new Net.State(p.getId(), isDemon(p), form(p))); }
 
@@ -77,6 +81,7 @@ public class Skills {
 
     public static void enable(ServerPlayer p) {
         data(p).putBoolean("demon", true);
+        health(p);
         sync(p);
         sound(p, SoundEvents.WITHER_SPAWN, 0.6F, 0.6F);
         p.sendSystemMessage(Component.translatable("msg.evilgod.on"));
@@ -87,6 +92,25 @@ public class Skills {
         data(p).putInt("form", 0);
         BUSY.remove(p.getUUID());
         CLAIMS.remove(p.getUUID());
+        clearPowers(p);
+        AttributeInstance max = p.getAttribute(Attributes.MAX_HEALTH);
+        if (max != null) max.removeModifier(HEALTH);
+        p.setHealth(Math.min(p.getHealth(), p.getMaxHealth()));
+        sync(p);
+        p.sendSystemMessage(Component.translatable("msg.evilgod.off"));
+    }
+
+    /** Demon players start with 100 HP. */
+    public static void health(ServerPlayer p) {
+        AttributeInstance max = p.getAttribute(Attributes.MAX_HEALTH);
+        if (max == null) return;
+        max.removeModifier(HEALTH);
+        max.addPermanentModifier(new AttributeModifier(HEALTH, "evilgod health", 100 - max.getBaseValue(),
+                AttributeModifier.Operation.ADDITION));
+        p.setHealth(p.getMaxHealth());
+    }
+
+    private static void clearPowers(ServerPlayer p) {
         for (MobEffect e : new MobEffect[]{MobEffects.DAMAGE_BOOST, MobEffects.MOVEMENT_SPEED, MobEffects.DAMAGE_RESISTANCE, MobEffects.NIGHT_VISION})
             p.removeEffect(e);
         if (!p.isCreative() && !p.isSpectator()) {
@@ -94,8 +118,19 @@ public class Skills {
             p.getAbilities().flying = false;
             p.onUpdateAbilities();
         }
+    }
+
+    /** Back to the human shape; still a demon, so the wheel keeps working. */
+    private static void revert(ServerPlayer p, long now) {
+        if (form(p) == 0 || BUSY.getOrDefault(p.getUUID(), 0L) > now) return;
+        CLAIMS.remove(p.getUUID());
+        clearPowers(p);
+        data(p).putInt("form", 0);
+        p.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 200, 0, false, false));
+        p.setHealth(p.getMaxHealth());
         sync(p);
-        p.sendSystemMessage(Component.translatable("msg.evilgod.off"));
+        sound(p, SoundEvents.BEACON_ACTIVATE, 1F, 1.5F);
+        p.displayClientMessage(Component.translatable("msg.evilgod.reverted"), true);
     }
 
     private static void setForm(ServerPlayer p, int form) {
@@ -106,10 +141,12 @@ public class Skills {
     }
 
     public static void action(ServerPlayer p, int skill) {
+        if (skill >= 10) { Arts.use(p, skill - 10); return; } // sword arts only need the sword
         if (!isDemon(p) || p.isSpectator() || !p.isAlive()) return;
         long now = p.level().getGameTime();
         UUID id = p.getUUID();
         if (skill == -1) { claim(p, now); return; }
+        if (skill == -2) { revert(p, now); return; }
         if (BUSY.getOrDefault(id, 0L) > now) return;
         switch (skill) {
             case SUMMON -> {
@@ -159,11 +196,10 @@ public class Skills {
         if (now > ready + 1200) return;
         ItemStack main = p.getMainHandItem().copy();
         ItemStack off = p.getOffhandItem().copy();
-        p.getInventory().clearOrCountMatchingItems(s -> s.is(EvilGod.SOGETSU.get()), -1, p.inventoryMenu.getCraftSlots());
+        p.getInventory().clearOrCountMatchingItems(s -> s.getItem() instanceof SogetsuItem, -1, p.inventoryMenu.getCraftSlots());
         p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(EvilGod.SOGETSU.get()));
-        p.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(EvilGod.SOGETSU.get()));
         for (ItemStack s : new ItemStack[]{main, off})
-            if (!s.isEmpty() && !s.is(EvilGod.SOGETSU.get())) p.getInventory().placeItemBackInInventory(s);
+            if (!s.isEmpty() && !(s.getItem() instanceof SogetsuItem)) p.getInventory().placeItemBackInInventory(s);
         if (form(p) < 1) setForm(p, 1);
         int inf = MobEffectInstance.INFINITE_DURATION;
         p.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, inf, 2, false, false));

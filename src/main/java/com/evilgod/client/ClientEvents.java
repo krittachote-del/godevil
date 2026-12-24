@@ -1,9 +1,13 @@
 package com.evilgod.client;
 
+import com.evilgod.Arts;
 import com.evilgod.EvilGod;
+import com.evilgod.Glitch;
+import com.evilgod.SogetsuItem;
 import com.evilgod.Net;
 import com.evilgod.Skills;
 import com.mojang.blaze3d.platform.InputConstants;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -14,6 +18,7 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.*;
 import net.minecraftforge.client.gui.overlay.VanillaGuiOverlay;
 import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.player.ItemTooltipEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -24,10 +29,27 @@ public class ClientEvents {
     public static final KeyMapping WHEEL = new KeyMapping("key.evilgod.wheel", InputConstants.Type.KEYSYM,
             GLFW.GLFW_KEY_V, "key.categories.evilgod");
 
+    public static final KeyMapping REVERT = key("revert", GLFW.GLFW_KEY_N);
+    public static final KeyMapping[] ARTS = {key("art0", GLFW.GLFW_KEY_Z), key("art1", GLFW.GLFW_KEY_X),
+            key("art2", GLFW.GLFW_KEY_C), key("art3", GLFW.GLFW_KEY_B)};
+
+    private static KeyMapping key(String name, int code) {
+        return new KeyMapping("key.evilgod." + name, InputConstants.Type.KEYSYM, code, "key.categories.evilgod");
+    }
+
+    private static boolean holdingSword() {
+        Minecraft mc = Minecraft.getInstance();
+        return mc.player != null && mc.player.getMainHandItem().is(EvilGod.SOGETSU.get());
+    }
+
     @Mod.EventBusSubscriber(modid = EvilGod.ID, value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.MOD)
     public static class ModBus {
         @SubscribeEvent
-        public static void keys(RegisterKeyMappingsEvent e) { e.register(WHEEL); }
+        public static void keys(RegisterKeyMappingsEvent e) {
+            e.register(WHEEL);
+            e.register(REVERT);
+            for (KeyMapping k : ARTS) e.register(k);
+        }
     }
 
     private static ClientState.Look myLook() {
@@ -40,6 +62,14 @@ public class ClientEvents {
         Minecraft mc = Minecraft.getInstance();
         if (e.phase != TickEvent.Phase.END || mc.level == null || mc.isPaused()) return;
         ClientState.tick();
+        while (REVERT.consumeClick())
+            if (!Cutscene.active()) Net.CH.sendToServer(new Net.Action(-2));
+        for (int i = 0; i < ARTS.length; i++)
+            while (ARTS[i].consumeClick())
+                if (!Cutscene.active() && holdingSword() && ClientState.ticks >= ClientState.artReady[i]) {
+                    ClientState.artReady[i] = ClientState.ticks + Arts.COOLDOWN[i];
+                    Net.CH.sendToServer(new Net.Action(10 + i));
+                }
         while (WHEEL.consumeClick()) {
             ClientState.Look l = myLook();
             if (Cutscene.active()) continue;
@@ -149,12 +179,47 @@ public class ClientEvents {
             float hit = type == Skills.FULL ? 90 : type == Skills.HALF ? 30 : type == Skills.LUCIFER ? 160 : -100;
             if (t >= hit && t < hit + 12) g.fill(0, 0, w, h, (int) (170 * (1 - (t - hit) / 12)) << 24 | 0xFF2030);
         } else if (mc.screen == null) {
+            if (holdingSword() && !mc.options.hideGui)
+                for (int i = 0; i < ARTS.length; i++) {
+                    int wait = ClientState.artReady[i] - ClientState.ticks;
+                    Component line = Component.literal("[").append(ARTS[i].getTranslatedKeyMessage()).append("] ")
+                            .append(Component.translatable("art.evilgod." + i))
+                            .append(wait > 0 ? " " + (wait / 20 + 1) : "");
+                    g.drawString(mc.font, line, w - mc.font.width(line) - 5, h - 62 + i * 10, wait > 0 ? 0xFF777070 : 0xFFFF5060);
+                }
             if (ClientState.claimReady())
                 g.drawCenteredString(mc.font, Component.translatable("msg.evilgod.claim"), w / 2, h / 2 + 24, 0xFFFF4050);
             else if (ClientState.armed >= 0)
                 g.drawCenteredString(mc.font, Component.translatable("msg.evilgod.armed",
                         Component.translatable("skill.evilgod." + ClientState.armed)), w / 2, h - 58, 0xFFFF6070);
         }
+    }
+
+    @SubscribeEvent
+    public static void shake(ViewportEvent.ComputeCameraAngles e) {
+        float k = ClientState.shake;
+        if (k < 0.05F) return;
+        e.setPitch(e.getPitch() + (float) (Math.random() - 0.5) * 5 * k);
+        e.setRoll(e.getRoll() + (float) (Math.random() - 0.5) * 7 * k);
+    }
+
+    /** Replaces every vanilla and Epic Fight stat line on Sogetsu. */
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void tooltip(ItemTooltipEvent e) {
+        if (!(e.getItemStack().getItem() instanceof SogetsuItem)) return;
+        var tip = e.getToolTip();
+        while (tip.size() > 1) tip.remove(tip.size() - 1);
+        tip.add(Component.empty());
+        for (int i = 1; i <= 4; i++)
+            tip.add(Component.translatable("lore.evilgod." + i)
+                    .withStyle(i == 4 ? ChatFormatting.DARK_RED : ChatFormatting.RED, ChatFormatting.ITALIC));
+        tip.add(Component.empty());
+        tip.add(Component.literal("Attack Damage: ").withStyle(ChatFormatting.DARK_RED).append(Glitch.text("Evil God", 2)));
+        tip.add(Component.literal("Attack Speed: ").withStyle(ChatFormatting.DARK_RED).append(Glitch.text("Evil God", 3)));
+        tip.add(Component.empty());
+        for (int i = 0; i < ARTS.length; i++)
+            tip.add(Component.literal("[").append(ARTS[i].getTranslatedKeyMessage()).append("] ")
+                    .append(Component.translatable("art.evilgod." + i)).withStyle(ChatFormatting.GRAY));
     }
 
     @SubscribeEvent

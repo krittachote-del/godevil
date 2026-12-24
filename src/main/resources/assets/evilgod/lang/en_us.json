@@ -17,5 +17,21 @@
  "msg.evilgod.need": "Use /evilgod first",
  "msg.evilgod.claim": "Right-click to take the demon power and weapons",
  "msg.evilgod.armed": "Ready: %s (right-click)",
- "msg.evilgod.already": "Already in this form"
+ "msg.evilgod.already": "Already in this form",
+ "item.evilgod.sogetsu_echo": "Sogetsu Echo",
+ "key.evilgod.revert": "Revert to human form",
+ "key.evilgod.art0": "Sword art: Blood Crescent",
+ "key.evilgod.art1": "Sword art: Twelve Blade Storm",
+ "key.evilgod.art2": "Sword art: Shadow Cross",
+ "key.evilgod.art3": "Sword art: Heaven Fall",
+ "art.evilgod.0": "Blood Crescent",
+ "art.evilgod.1": "Twelve Blade Storm",
+ "art.evilgod.2": "Shadow Cross",
+ "art.evilgod.3": "Heaven Fall",
+ "lore.evilgod.1": "A blade forged from a blood red moon",
+ "lore.evilgod.2": "One soul, split into two edges",
+ "lore.evilgod.3": "Whoever holds it is the end of all things",
+ "lore.evilgod.4": "[ WARNING: power cannot be measured ]",
+ "screen.evilgod.revert": "Human form",
+ "msg.evilgod.reverted": "You are back in human form"
 }

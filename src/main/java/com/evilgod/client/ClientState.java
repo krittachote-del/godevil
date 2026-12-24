@@ -1,5 +1,6 @@
 package com.evilgod.client;
 
+import com.evilgod.Arts;
 import com.evilgod.Net;
 import com.evilgod.Skills;
 import net.minecraft.client.Minecraft;
@@ -9,6 +10,8 @@ import java.util.*;
 public class ClientState {
     public static int ticks;
     public static int armed = -1;
+    public static float shake;
+    public static final int[] artReady = new int[4];
     public static final Map<Integer, Look> LOOKS = new HashMap<>();
     public static final List<Effect> FX = new ArrayList<>();
 
@@ -47,6 +50,10 @@ public class ClientState {
             case Skills.LUCIFER -> 250 + m.extra();
             case Skills.HALF -> 110;
             case Skills.FULL -> 170;
+            case Arts.CRESCENT -> 22;
+            case Arts.STORM -> 42;
+            case Arts.DASH -> 24;
+            case Arts.FALL -> 50;
             default -> 40;
         };
         if (m.type() == Skills.CLAIM) FX.removeIf(f -> f.type == Skills.SUMMON && f.caster == m.caster());
@@ -76,6 +83,14 @@ public class ClientState {
 
     public static void tick() {
         ticks++;
+        shake *= 0.82F;
+        Minecraft mc = Minecraft.getInstance();
+        for (Effect f : FX) { // camera shake on the heavy hits
+            int age = (int) f.age(0);
+            boolean hit = f.type == Arts.FALL && age == 22 || f.type == Arts.DASH && age == 5
+                    || f.type == Skills.LUCIFER && age == 160;
+            if (hit && mc.player != null && mc.player.position().distanceTo(f.pos) < 48) shake = 1;
+        }
         FX.removeIf(f -> f.age(0) > f.life);
     }
 
@@ -84,5 +99,7 @@ public class ClientState {
         FX.clear();
         LOOKS.clear();
         armed = -1;
+        shake = 0;
+        Arrays.fill(artReady, 0);
     }
 }

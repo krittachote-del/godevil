@@ -4,6 +4,8 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.*;
 import com.mojang.math.Axis;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.Button;
+import com.evilgod.Net;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.network.chat.Component;
@@ -18,6 +20,17 @@ public class SkillWheelScreen extends Screen {
     private float turn = selected;
 
     public SkillWheelScreen() { super(Component.translatable("screen.evilgod.wheel")); }
+
+    @Override
+    protected void init() {
+        addRenderableWidget(Button.builder(Component.translatable("screen.evilgod.revert"), b -> revert())
+                .bounds(6, 6, 120, 20).build());
+    }
+
+    private void revert() {
+        Net.CH.sendToServer(new Net.Action(-2));
+        onClose();
+    }
 
     @Override
     public boolean isPauseScreen() { return false; }
@@ -61,6 +74,7 @@ public class SkillWheelScreen extends Screen {
         g.drawCenteredString(font, Component.translatable("skill.evilgod." + selected), (int) cx, (int) cy - 10, 0xFFFF4050);
         g.drawCenteredString(font, Component.translatable("skill.evilgod." + selected + ".desc"), (int) cx, (int) cy + 4, 0xFFD0B0B0);
         g.drawCenteredString(font, Component.translatable("screen.evilgod.hint"), (int) cx, height - 22, 0xFFA08080);
+        super.render(g, mx, my, partial);
     }
 
     private static void ring(GuiGraphics g, float x, float y, float inner, float outer, int color) {
@@ -99,6 +113,7 @@ public class SkillWheelScreen extends Screen {
 
     @Override
     public boolean mouseClicked(double mx, double my, int button) {
+        if (super.mouseClicked(mx, my, button)) return true;
         for (int i = 0; i < 4; i++) {
             float[] n = node(i);
             if (Math.hypot(mx - n[0], my - n[1]) <= 28) { choose(i); return true; }
@@ -114,6 +129,7 @@ public class SkillWheelScreen extends Screen {
         else if (key == GLFW.GLFW_KEY_ENTER) choose(selected);
         else if (key >= GLFW.GLFW_KEY_1 && key <= GLFW.GLFW_KEY_4) choose(key - GLFW.GLFW_KEY_1);
         else if (ClientEvents.WHEEL.matches(key, scan)) onClose();
+        else if (ClientEvents.REVERT.matches(key, scan)) revert();
         else return super.keyPressed(key, scan, mods);
         return true;
     }

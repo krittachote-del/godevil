@@ -1,7 +1,7 @@
 plugins { id 'net.minecraftforge.gradle' version '[6.0.24,6.2)' }
 
 group = 'com.evilgod'
-version = '1.0.0'
+version = '1.1.0'
 base { archivesName = 'evilgod' }
 java.toolchain.languageVersion = JavaLanguageVersion.of(17)
 

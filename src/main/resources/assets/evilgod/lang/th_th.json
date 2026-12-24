@@ -17,5 +17,21 @@
  "msg.evilgod.need": "ใช้คำสั่ง /evilgod ก่อน",
  "msg.evilgod.claim": "คลิกขวาเพื่อรับพลังปีศาจและอาวุธ",
  "msg.evilgod.armed": "พร้อมใช้: %s (คลิกขวา)",
- "msg.evilgod.already": "อยู่ในร่างนี้แล้ว"
+ "msg.evilgod.already": "อยู่ในร่างนี้แล้ว",
+ "item.evilgod.sogetsu_echo": "เงาโซเงะสึ",
+ "key.evilgod.revert": "คืนร่างเดิม",
+ "key.evilgod.art0": "ท่าดาบ: จันทร์เสี้ยวโลหิต",
+ "key.evilgod.art1": "ท่าดาบ: พายุสิบสองคม",
+ "key.evilgod.art2": "ท่าดาบ: เงาตัดไขว้",
+ "key.evilgod.art3": "ท่าดาบ: ดาบสวรรค์ร่วง",
+ "art.evilgod.0": "จันทร์เสี้ยวโลหิต",
+ "art.evilgod.1": "พายุสิบสองคม",
+ "art.evilgod.2": "เงาตัดไขว้",
+ "art.evilgod.3": "ดาบสวรรค์ร่วง",
+ "lore.evilgod.1": "คมดาบที่หลอมจากจันทร์สีเลือด",
+ "lore.evilgod.2": "หนึ่งวิญญาณ แยกเป็นสองคม",
+ "lore.evilgod.3": "ผู้ใดกุมมันไว้ ผู้นั้นคือจุดจบของสรรพสิ่ง",
+ "lore.evilgod.4": "[ คำเตือน: ไม่สามารถวัดพลังของอาวุธนี้ได้ ]",
+ "screen.evilgod.revert": "คืนร่างเดิม",
+ "msg.evilgod.reverted": "กลับคืนร่างมนุษย์แล้ว"
 }
