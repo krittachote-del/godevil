@@ -19,16 +19,16 @@ import java.util.*;
 
 /** The four Sogetsu sword arts. */
 public class Arts {
-    public static final int CRESCENT = 5, STORM = 6, DASH = 7, FALL = 8;
-    public static final int[] COOLDOWN = {20, 80, 50, 120};
+    public static final int CRESCENT = 5, STORM = 6, DASH = 7, FALL = 8, EXCALIBUR = 12;
+    public static final int[] COOLDOWN = {20, 80, 50, 120, 200};
     private static final Map<UUID, long[]> READY = new HashMap<>();
 
     public static void clear() { READY.clear(); }
 
     public static void use(ServerPlayer p, int art) {
-        if (art < 0 || art > 3 || p.isSpectator() || !p.isAlive() || !p.getMainHandItem().is(EvilGod.SOGETSU.get())) return;
+        if (art < 0 || art > 4 || p.isSpectator() || !p.isAlive() || !(p.getMainHandItem().getItem() instanceof SogetsuItem) || Twin.isEcho(p.getMainHandItem())) return;
         long now = p.level().getGameTime();
-        long[] ready = READY.computeIfAbsent(p.getUUID(), k -> new long[4]);
+        long[] ready = READY.computeIfAbsent(p.getUUID(), k -> new long[5]);
         if (ready[art] > now) return;
         ready[art] = now + COOLDOWN[art] - 2;
         p.swing(InteractionHand.MAIN_HAND, true);
@@ -72,6 +72,30 @@ public class Arts {
                     for (double d = 0; d <= length + 1.5; d += 1.5)
                         hit(p, level, done, start.add(flat.scale(d)).add(0, 1, 0), 3, 45F);
                     sound(p, SoundEvents.PLAYER_ATTACK_CRIT, 2F, 0.5F);
+                });
+            }
+            case 4 -> {
+                Vec3 start = p.position();
+                float yaw = p.getYRot() * Mth.DEG_TO_RAD;
+                Vec3 flat = new Vec3(-Mth.sin(yaw), 0, Mth.cos(yaw));
+                Skills.busy(p, 70);
+                send(p, EXCALIBUR, start, 0);
+                sound(p, SoundEvents.BEACON_ACTIVATE, 3F, 0.6F);
+                Skills.later(24, () -> sound(p, SoundEvents.BEACON_POWER_SELECT, 3F, 0.5F));
+                Skills.later(50, () -> {
+                    if (p.isRemoved() || p.level() != level) return;
+                    Set<Entity> done = new HashSet<>();
+                    for (double d = 1; d <= 48; d += 2) {
+                        Vec3 c = start.add(flat.scale(d)).add(0, 1.5, 0);
+                        for (Entity e : level.getEntities(p, new AABB(c, c).inflate(4),
+                                x -> x instanceof LivingEntity || x instanceof PartEntity<?>)) {
+                            Entity whole = e instanceof PartEntity<?> part ? part.getParent() : e;
+                            if (!done.add(whole) || (whole instanceof TamableAnimal pet && pet.isOwnedBy(p))) continue;
+                            e.hurt(p.damageSources().indirectMagic(p, p), 100F); // armor does not reduce it
+                        }
+                    }
+                    sound(p, SoundEvents.GENERIC_EXPLODE, 4F, 0.5F);
+                    sound(p, SoundEvents.LIGHTNING_BOLT_THUNDER, 4F, 0.7F);
                 });
             }
             default -> {

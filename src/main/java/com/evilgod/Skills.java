@@ -57,6 +57,8 @@ public class Skills {
         return isDemon(p) && (form(p) >= 2 || BUSY.getOrDefault(p.getUUID(), 0L) > p.level().getGameTime());
     }
 
+    public static void busy(Player p, int ticks) { BUSY.put(p.getUUID(), p.level().getGameTime() + ticks); }
+
     public static void later(int ticks, Runnable r) { TASKS.add(new Task(ticks, r)); }
 
     public static void tick() {
@@ -185,6 +187,7 @@ public class Skills {
                 later(60, () -> sound(p, SoundEvents.ENDER_DRAGON_GROWL, 2F, 0.4F));
                 later(90, () -> { setForm(p, 3); sound(p, SoundEvents.LIGHTNING_BOLT_THUNDER, 3F, 0.5F); });
             }
+            case 4, 5, 6 -> Dominion.use(p, skill - 4);
             default -> {}
         }
     }
@@ -195,11 +198,10 @@ public class Skills {
         CLAIMS.remove(p.getUUID());
         if (now > ready + 1200) return;
         ItemStack main = p.getMainHandItem().copy();
-        ItemStack off = p.getOffhandItem().copy();
-        p.getInventory().clearOrCountMatchingItems(s -> s.getItem() instanceof SogetsuItem, -1, p.inventoryMenu.getCraftSlots());
-        p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(EvilGod.SOGETSU.get()));
-        for (ItemStack s : new ItemStack[]{main, off})
-            if (!s.isEmpty() && !(s.getItem() instanceof SogetsuItem)) p.getInventory().placeItemBackInInventory(s);
+        p.getInventory().clearOrCountMatchingItems(s -> s.is(EvilGod.KAI.get()) || Twin.isEcho(s), -1, p.inventoryMenu.getCraftSlots());
+        p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(EvilGod.KAI.get()));
+        for (ItemStack s : new ItemStack[]{main})
+            if (!s.isEmpty() && !s.is(EvilGod.KAI.get()) && !Twin.isEcho(s)) p.getInventory().placeItemBackInInventory(s);
         if (form(p) < 1) setForm(p, 1);
         int inf = MobEffectInstance.INFINITE_DURATION;
         p.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, inf, 2, false, false));

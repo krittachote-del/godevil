@@ -26,10 +26,10 @@ public class Glitch {
         return out;
     }
 
-    public static Component name() {
+    public static Component name(String label) {
         return Component.empty()
                 .append(Component.literal("##").withStyle(ChatFormatting.DARK_RED, ChatFormatting.OBFUSCATED))
-                .append(text(" SOGETSU ", 1))
+                .append(text(" " + label + " ", 1))
                 .append(Component.literal("##").withStyle(ChatFormatting.DARK_RED, ChatFormatting.OBFUSCATED));
     }
 }

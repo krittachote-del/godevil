@@ -2,6 +2,7 @@ package com.evilgod;
 
 import com.mojang.brigadier.arguments.BoolArgumentType;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
+import com.mojang.brigadier.arguments.StringArgumentType;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -23,6 +24,13 @@ public class ServerEvents {
                 .executes(c -> { Skills.enable(c.getSource().getPlayerOrException()); return 1; })
                 .then(Commands.literal("off")
                         .executes(c -> { Skills.disable(c.getSource().getPlayerOrException()); return 1; }))
+                .then(Commands.literal("restore").then(Commands.argument("name", StringArgumentType.word()).executes(c -> {
+                    String name = StringArgumentType.getString(c, "name");
+                    boolean ok = Erased.restore(c.getSource().getServer(), name);
+                    c.getSource().sendSuccess(() -> Component.literal(ok ? "Restored " + name
+                            : "Nothing restored for " + name + " (the player must be offline)"), true);
+                    return ok ? 1 : 0;
+                })))
                 .then(Commands.literal("blocks").then(Commands.argument("destroy", BoolArgumentType.bool()).executes(c -> {
                     boolean on = BoolArgumentType.getBool(c, "destroy");
                     Skills.data(c.getSource().getPlayerOrException()).putBoolean("noBlocks", !on);

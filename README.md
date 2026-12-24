@@ -3,3 +3,5 @@ Build: push everything (including .github) to GitHub -> Actions -> build -> down
 Use: /evilgod , V = skill wheel, right-click = cast. /evilgod off
 /evilgod blocks false = Lucifer erases mobs only. /evilgod radius 4..96 (default 40)
 1.1: one Sogetsu, shows as two while held (off hand item moves to inventory). Arts: Z X C B. Human form: N or wheel button. /evilgod = 100 HP.
+1.2: smaller Sogetsu Kai (given by skill 1). Demon god skills V-VII. Erased players: /evilgod restore <name> (while they are offline).
+1.3: realistic mesh swords (forge:obj). Sogetsu Kai is one two-handed sword. H = Excalibur (100 damage, 10 s cooldown).

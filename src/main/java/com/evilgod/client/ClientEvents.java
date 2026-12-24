@@ -1,6 +1,7 @@
 package com.evilgod.client;
 
 import com.evilgod.Arts;
+import com.evilgod.Dominion;
 import com.evilgod.EvilGod;
 import com.evilgod.Glitch;
 import com.evilgod.SogetsuItem;
@@ -14,6 +15,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.player.Input;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
+import net.minecraft.util.RandomSource;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.*;
 import net.minecraftforge.client.gui.overlay.VanillaGuiOverlay;
@@ -31,7 +33,7 @@ public class ClientEvents {
 
     public static final KeyMapping REVERT = key("revert", GLFW.GLFW_KEY_N);
     public static final KeyMapping[] ARTS = {key("art0", GLFW.GLFW_KEY_Z), key("art1", GLFW.GLFW_KEY_X),
-            key("art2", GLFW.GLFW_KEY_C), key("art3", GLFW.GLFW_KEY_B)};
+            key("art2", GLFW.GLFW_KEY_C), key("art3", GLFW.GLFW_KEY_B), key("art4", GLFW.GLFW_KEY_H)};
 
     private static KeyMapping key(String name, int code) {
         return new KeyMapping("key.evilgod." + name, InputConstants.Type.KEYSYM, code, "key.categories.evilgod");
@@ -39,7 +41,7 @@ public class ClientEvents {
 
     private static boolean holdingSword() {
         Minecraft mc = Minecraft.getInstance();
-        return mc.player != null && mc.player.getMainHandItem().is(EvilGod.SOGETSU.get());
+        return mc.player != null && mc.player.getMainHandItem().getItem() instanceof SogetsuItem;
     }
 
     @Mod.EventBusSubscriber(modid = EvilGod.ID, value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.MOD)
@@ -62,6 +64,12 @@ public class ClientEvents {
         Minecraft mc = Minecraft.getInstance();
         if (e.phase != TickEvent.Phase.END || mc.level == null || mc.isPaused()) return;
         ClientState.tick();
+        if (Cutscene.active() && Cutscene.scene().type == Arts.EXCALIBUR && mc.player != null) { // face the slash
+            float yaw = Cutscene.scene().yaw;
+            mc.player.setYRot(yaw);
+            mc.player.setXRot(0);
+            mc.player.yBodyRot = mc.player.yHeadRot = yaw;
+        }
         while (REVERT.consumeClick())
             if (!Cutscene.active()) Net.CH.sendToServer(new Net.Action(-2));
         for (int i = 0; i < ARTS.length; i++)
@@ -173,10 +181,13 @@ public class ClientEvents {
             g.fill(0, 0, w, bar, 0xFF000000);
             g.fill(0, h - bar, w, h, 0xFF000000);
             int type = Cutscene.scene().type;
-            if (t > 30 && type <= Skills.FULL)
-                g.drawCenteredString(mc.font, Component.translatable("skill.evilgod." + type), w / 2, h - bar / 2 - 4, 0xFFFF3040);
+            int title = type <= Skills.FULL ? type : type - 5;
+            if (type == Dominion.OVERWRITE) glitchBars(g, w, h, t);
+            if (t > 8)
+                g.drawCenteredString(mc.font, Component.translatable("skill.evilgod." + title), w / 2, h - bar / 2 - 4, 0xFFFF3040);
             // red flash at the moment of transformation
-            float hit = type == Skills.FULL ? 90 : type == Skills.HALF ? 30 : type == Skills.LUCIFER ? 160 : -100;
+            float hit = type == Skills.FULL ? 90 : type == Skills.HALF ? 30 : type == Skills.LUCIFER ? 160
+                    : type == Dominion.OVERWRITE ? 48 : type == Dominion.ABYSS ? 82 : type == Dominion.TIMESTOP ? 4 : type == Arts.EXCALIBUR ? 50 : -100;
             if (t >= hit && t < hit + 12) g.fill(0, 0, w, h, (int) (170 * (1 - (t - hit) / 12)) << 24 | 0xFF2030);
         } else if (mc.screen == null) {
             if (holdingSword() && !mc.options.hideGui)
@@ -185,7 +196,7 @@ public class ClientEvents {
                     Component line = Component.literal("[").append(ARTS[i].getTranslatedKeyMessage()).append("] ")
                             .append(Component.translatable("art.evilgod." + i))
                             .append(wait > 0 ? " " + (wait / 20 + 1) : "");
-                    g.drawString(mc.font, line, w - mc.font.width(line) - 5, h - 62 + i * 10, wait > 0 ? 0xFF777070 : 0xFFFF5060);
+                    g.drawString(mc.font, line, w - mc.font.width(line) - 5, h - 72 + i * 10, wait > 0 ? 0xFF777070 : 0xFFFF5060);
                 }
             if (ClientState.claimReady())
                 g.drawCenteredString(mc.font, Component.translatable("msg.evilgod.claim"), w / 2, h / 2 + 24, 0xFFFF4050);
@@ -193,6 +204,15 @@ public class ClientEvents {
                 g.drawCenteredString(mc.font, Component.translatable("msg.evilgod.armed",
                         Component.translatable("skill.evilgod." + ClientState.armed)), w / 2, h - 58, 0xFFFF6070);
         }
+    }
+
+    private static void glitchBars(GuiGraphics g, int w, int h, float t) {
+        RandomSource r = RandomSource.create((long) (t / 2));
+        for (int i = 0; i < 9; i++) {
+            int y = r.nextInt(h), x = r.nextInt(w), length = 30 + r.nextInt(w / 2);
+            g.fill(x, y, x + length, y + 1 + r.nextInt(4), i % 3 == 0 ? 0x90FFFFFF : 0x90E0102A);
+        }
+        g.drawCenteredString(Minecraft.getInstance().font, Glitch.text("OVERWRITE THE END", 7), w / 2, h / 4, 0xFFFFFFFF);
     }
 
     @SubscribeEvent

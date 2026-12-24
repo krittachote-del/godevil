@@ -1,5 +1,7 @@
 package com.evilgod.client;
 
+import com.evilgod.Arts;
+import com.evilgod.Dominion;
 import com.evilgod.Skills;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
@@ -25,6 +27,17 @@ public class Cutscene {
             {0, 0, 2.2F, -5, 0, 1.6F, 0}, {35, -4, 1.5F, -3, 0, 1.6F, 0}, {62, 0, .5F, 5, 0, 8, -20},
             {100, 0, 1, 6, 0, 12, -25}, {122, 0, 1.7F, 1.6F, 0, 1.65F, 0}, {170, 0, 1.2F, 7, 0, 1.8F, 0}};
 
+    private static final float[][] OVERWRITE = {
+            {0, 3, 2, -5, 0, 1, 0}, {25, -4, 2.5F, -2, 0, 1, 0}, {50, -1, 2, -5, 0, 1.2F, 0}, {70, 2, 3, -7, 0, 1, 0}};
+    private static final float[][] TIMESTOP = {
+            {0, 0, 2, 4, 0, 1.5F, 0}, {20, 7, 5, 6, 0, 1, 0}, {45, 0, 10, -12, 0, 0, 5}};
+    private static final float[][] ABYSS = {
+            {0, 6, 3, -14, 0, 0, 0}, {40, -11, 5, -11, 0, 0, 0}, {72, -4, 3, -13, 0, 0, 0}, {95, 0, 5, -19, 0, -1, 0}};
+
+    private static final float[][] EXCALIBUR = {
+            {0, 2.6F, 1.6F, 3.6F, 0, 1.8F, 0}, {24, 4.5F, .8F, 1, 0, 3.5F, 0}, {42, 5, 4, -7, 0, 5, 5},
+            {54, 8, 5, -9, 0, 1, 16}, {80, 9, 7, -10, 0, 1, 18}};
+
     private static ClientState.Effect scene;
     private static Marker camera;
     private static CameraType oldType;
@@ -41,6 +54,7 @@ public class Cutscene {
         scene = effect;
         length = ticks;
         camera = new Marker(EntityType.MARKER, mc.level);
+        if (effect.type == Arts.EXCALIBUR) EpicBridge.vanillaPose(true);
         mc.options.setCameraType(CameraType.FIRST_PERSON);
     }
 
@@ -51,6 +65,7 @@ public class Cutscene {
         mc.options.setCameraType(oldType);
         scene = null;
         camera = null;
+        EpicBridge.vanillaPose(false);
     }
 
     public static void frame(float partial) {
@@ -62,6 +77,10 @@ public class Cutscene {
             case Skills.SUMMON -> SUMMON;
             case Skills.LUCIFER -> LUCIFER;
             case Skills.HALF -> HALF;
+            case Dominion.OVERWRITE -> OVERWRITE;
+            case Dominion.TIMESTOP -> TIMESTOP;
+            case Dominion.ABYSS -> ABYSS;
+            case Arts.EXCALIBUR -> EXCALIBUR;
             default -> FULL;
         };
         int i = 0;

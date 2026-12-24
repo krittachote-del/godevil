@@ -13,9 +13,14 @@ import net.minecraftforge.registries.RegistryObject;
 public class EvilGod {
     public static final String ID = "evilgod";
     private static final DeferredRegister<Item> ITEMS = DeferredRegister.create(ForgeRegistries.ITEMS, ID);
-    public static final RegistryObject<Item> SOGETSU = ITEMS.register("sogetsu", SogetsuItem::new);
-    // second blade shown while Sogetsu is held; never obtainable on its own
-    public static final RegistryObject<Item> ECHO = ITEMS.register("sogetsu_echo", SogetsuItem::new);
+    public static final RegistryObject<Item> SOGETSU = sword("sogetsu", "SOGETSU");
+    public static final RegistryObject<Item> ECHO = sword("sogetsu_echo", "SOGETSU");
+    public static final RegistryObject<Item> KAI = sword("sogetsu_kai", "SOGETSU KAI");
+
+    // the *_echo items are the second blade shown while the sword is held
+    private static RegistryObject<Item> sword(String id, String label) {
+        return ITEMS.register(id, () -> new SogetsuItem(label));
+    }
 
     public EvilGod() {
         IEventBus bus = FMLJavaModLoadingContext.get().getModEventBus();
@@ -25,6 +30,9 @@ public class EvilGod {
     }
 
     private void tabs(BuildCreativeModeTabContentsEvent e) {
-        if (e.getTabKey() == CreativeModeTabs.COMBAT) e.accept(SOGETSU.get());
+        if (e.getTabKey() == CreativeModeTabs.COMBAT) {
+            e.accept(KAI.get());
+            e.accept(SOGETSU.get());
+        }
     }
 }

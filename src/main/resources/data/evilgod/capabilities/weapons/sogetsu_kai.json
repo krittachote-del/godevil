@@ -1,0 +1,10 @@
+{
+ "type": "evilgod:kai_blade",
+ "attributes": {
+  "common": {
+   "impact": 3.0,
+   "max_strikes": 8,
+   "armor_negation": 60.0
+  }
+ }
+}

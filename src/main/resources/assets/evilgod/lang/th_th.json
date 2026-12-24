@@ -33,5 +33,20 @@
  "lore.evilgod.3": "ผู้ใดกุมมันไว้ ผู้นั้นคือจุดจบของสรรพสิ่ง",
  "lore.evilgod.4": "[ คำเตือน: ไม่สามารถวัดพลังของอาวุธนี้ได้ ]",
  "screen.evilgod.revert": "คืนร่างเดิม",
- "msg.evilgod.reverted": "กลับคืนร่างมนุษย์แล้ว"
+ "msg.evilgod.reverted": "กลับคืนร่างมนุษย์แล้ว",
+ "item.evilgod.sogetsu_kai": "Sogetsu Kai",
+ "skill.evilgod.4": "เขียนทับจุดจบ",
+ "skill.evilgod.4.desc": "ลบเป้าหมายออกจากข้อมูลโลก",
+ "skill.evilgod.5": "หยุดกาลอเวจี",
+ "skill.evilgod.5.desc": "หยุดทุกสิ่งรอบตัว 10 วินาที",
+ "skill.evilgod.6": "เหวโลหิต",
+ "skill.evilgod.6.desc": "แกนมืดดูดทุกสิ่งแล้วลบ",
+ "msg.evilgod.cooldown": "คูลดาวน์อีก %s วินาที",
+ "msg.evilgod.notarget": "เล็งไปที่เป้าหมายก่อน",
+ "msg.evilgod.protected": "ไม่สามารถเขียนทับผู้นี้ได้",
+ "msg.evilgod.overwritten": "%s ถูกเขียนทับ จนราวกับไม่เคยมีอยู่",
+ "msg.evilgod.erased_kick": "ตัวตนของคุณถูกเขียนทับแล้ว",
+ "key.evilgod.art4": "ท่าดาบ: Excalibur",
+ "art.evilgod.4": "Excalibur",
+ "skill.evilgod.7": "EXCALIBUR"
 }

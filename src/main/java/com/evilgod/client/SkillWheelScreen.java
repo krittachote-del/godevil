@@ -16,8 +16,16 @@ import org.joml.Matrix4f;
 import org.lwjgl.glfw.GLFW;
 
 public class SkillWheelScreen extends Screen {
-    private int selected = Math.max(ClientState.armed, 0);
+    private static final String[] NUMERALS = {"I", "II", "III", "IV", "V", "VI", "VII"};
+    private final int count = slots();
+    private int selected = Math.floorMod(Math.max(ClientState.armed, 0), count);
     private float turn = selected;
+
+    private static int slots() {
+        var player = net.minecraft.client.Minecraft.getInstance().player;
+        ClientState.Look look = player == null ? null : ClientState.LOOKS.get(player.getId());
+        return look != null && look.form >= 3 ? 7 : 4;
+    }
 
     public SkillWheelScreen() { super(Component.translatable("screen.evilgod.wheel")); }
 
@@ -38,14 +46,14 @@ public class SkillWheelScreen extends Screen {
     private float ringRadius() { return Math.min(width, height) * 0.30F; }
 
     private float[] node(int i) {
-        float a = (i - turn) * Mth.HALF_PI - Mth.HALF_PI;
+        float a = (i - turn) * Mth.TWO_PI / count - Mth.HALF_PI;
         return new float[]{width / 2F + Mth.cos(a) * ringRadius(), height / 2F + Mth.sin(a) * ringRadius()};
     }
 
     @Override
     public void render(GuiGraphics g, int mx, int my, float partial) {
         float d = selected - turn;
-        d -= 4 * Math.round(d / 4);
+        d -= count * Math.round(d / count);
         turn += d * 0.2F;
         float cx = width / 2F, cy = height / 2F, r = ringRadius();
         g.fill(0, 0, width, height, 0x90100004);
@@ -63,13 +71,13 @@ public class SkillWheelScreen extends Screen {
         ring(g, cx, cy, r - 14, r + 14, 0xB0200208);
         ring(g, cx, cy, r + 14, r + 16, 0xFFD01830);
         ring(g, cx, cy, r - 16, r - 14, 0xFFD01830);
-        for (int i = 0; i < 4; i++) {
+        for (int i = 0; i < count; i++) {
             float[] n = node(i);
             boolean on = i == selected;
             float rad = on ? 26 : 19;
             ring(g, n[0], n[1], 0, rad, on ? 0xFF8A0A1C : 0xF0180A10);
             ring(g, n[0], n[1], rad, rad + 2, on ? 0xFFFF5060 : 0xFF701020);
-            g.drawCenteredString(font, Component.literal(new String[]{"I", "II", "III", "IV"}[i]), (int) n[0], (int) n[1] - 4, 0xFFFFE0E0);
+            g.drawCenteredString(font, Component.literal(NUMERALS[i]), (int) n[0], (int) n[1] - 4, 0xFFFFE0E0);
         }
         g.drawCenteredString(font, Component.translatable("skill.evilgod." + selected), (int) cx, (int) cy - 10, 0xFFFF4050);
         g.drawCenteredString(font, Component.translatable("skill.evilgod." + selected + ".desc"), (int) cx, (int) cy + 4, 0xFFD0B0B0);
@@ -96,7 +104,7 @@ public class SkillWheelScreen extends Screen {
     }
 
     private void turnBy(int step) {
-        selected = Math.floorMod(selected + step, 4);
+        selected = Math.floorMod(selected + step, count);
         minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK.value(), 1.6F));
     }
 
@@ -114,7 +122,7 @@ public class SkillWheelScreen extends Screen {
     @Override
     public boolean mouseClicked(double mx, double my, int button) {
         if (super.mouseClicked(mx, my, button)) return true;
-        for (int i = 0; i < 4; i++) {
+        for (int i = 0; i < count; i++) {
             float[] n = node(i);
             if (Math.hypot(mx - n[0], my - n[1]) <= 28) { choose(i); return true; }
         }
@@ -127,7 +135,7 @@ public class SkillWheelScreen extends Screen {
         if (key == GLFW.GLFW_KEY_LEFT) turnBy(-1);
         else if (key == GLFW.GLFW_KEY_RIGHT) turnBy(1);
         else if (key == GLFW.GLFW_KEY_ENTER) choose(selected);
-        else if (key >= GLFW.GLFW_KEY_1 && key <= GLFW.GLFW_KEY_4) choose(key - GLFW.GLFW_KEY_1);
+        else if (key >= GLFW.GLFW_KEY_1 && key < GLFW.GLFW_KEY_1 + count) choose(key - GLFW.GLFW_KEY_1);
         else if (ClientEvents.WHEEL.matches(key, scan)) onClose();
         else if (ClientEvents.REVERT.matches(key, scan)) revert();
         else return super.keyPressed(key, scan, mods);

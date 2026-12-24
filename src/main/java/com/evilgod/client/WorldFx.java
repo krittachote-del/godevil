@@ -1,6 +1,7 @@
 package com.evilgod.client;
 
 import com.evilgod.Arts;
+import com.evilgod.Dominion;
 import com.evilgod.EvilGod;
 import com.evilgod.Skills;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -36,6 +37,9 @@ public class WorldFx {
             float t = f.age(partial);
             if (f.type == Skills.LUCIFER) best = Math.max(best, ramp(t, 0, 40) * (1 - ramp(t, f.life - 40, f.life)));
             if (f.type == Skills.FULL) best = Math.max(best, .8F * ramp(t, 20, 60) * (1 - ramp(t, f.life - 30, f.life)));
+            if (f.type == Dominion.TIMESTOP) best = Math.max(best, .55F * ramp(t, 0, 8) * (1 - ramp(t, 185, 200)));
+            if (f.type == Dominion.ABYSS) best = Math.max(best, .7F * ramp(t, 0, 30) * (1 - ramp(t, 90, 105)));
+            if (f.type == Arts.EXCALIBUR) best = Math.max(best, .6F * ramp(t, 0, 30) * (1 - ramp(t, 66, 86)));
         }
         return best;
     }
@@ -107,7 +111,7 @@ public class WorldFx {
         Draw.begin();
         for (ClientState.Effect f : ClientState.FX) effect(p, cam, f, f.age(partial), items);
         for (Player pl : mc.level.players()) {
-            if (pl.getMainHandItem().is(EvilGod.SOGETSU.get()) && !pl.isInvisible() && !pl.isSpectator() && !Cutscene.active())
+            if (pl.getMainHandItem().getItem() instanceof com.evilgod.SogetsuItem && !pl.isInvisible() && !pl.isSpectator() && !Cutscene.active())
                 aura(p, cam, pl, partial, time, pl != mc.player || !mc.options.getCameraType().isFirstPerson());
             ClientState.Look l = ClientState.LOOKS.get(pl.getId());
             if (l == null || !l.demon || l.form < 2 || pl.isInvisible() || pl.isSpectator()) continue;
@@ -175,6 +179,36 @@ public class WorldFx {
         p.popPose();
     }
 
+    private static void sphere(PoseStack p, boolean glow, int argb, float r) {
+        if (r <= .02F) return;
+        for (int i = 0; i < 10; i++) for (int j = 0; j < 16; j++) {
+            float a = -Mth.HALF_PI + i * Mth.PI / 10, b = a + Mth.PI / 10;
+            float c = j * Mth.TWO_PI / 16, d = c + Mth.TWO_PI / 16;
+            quad(p, glow, argb, dome(r, a, c), dome(r, a, d), dome(r, b, d), dome(r, b, c));
+        }
+    }
+
+    /** The giant sword of light; angle 90 degrees is straight up, 0 is straight ahead. */
+    private static void lightBlade(PoseStack p, Vector3f from, float angle, float length, float width, float alpha, float t) {
+        if (alpha <= .01F) return;
+        Vector3f dir = at(0, Mth.sin(angle), Mth.cos(angle));
+        Vector3f tip = new Vector3f(dir).mul(length).add(from);
+        beam(p, true, color(60 * alpha, 0xFF0018), from, tip, width * 3);
+        beam(p, true, color(150 * alpha, 0xFF1028), from, tip, width * 1.5F);
+        beam(p, true, color(255 * alpha, 0xFFE4E4), from, tip, width * .42F);
+        Vector3f side = at(1, 0, 0), up = new Vector3f(dir).cross(side).normalize();
+        for (int strand = 0; strand < 3; strand++) {
+            Vector3f last = null;
+            for (int i = 0; i <= 36; i++) {
+                float s = i / 36F, a = s * 14 - t * .55F + strand * Mth.TWO_PI / 3, r = width * 1.5F * (1 - s * .6F);
+                Vector3f next = new Vector3f(dir).mul(s * length).add(from)
+                        .add(new Vector3f(side).mul(Mth.cos(a) * r)).add(new Vector3f(up).mul(Mth.sin(a) * r));
+                if (last != null) beam(p, true, color(170 * alpha, 0xFF3048), last, next, .12F);
+                last = next;
+            }
+        }
+    }
+
     private static void effect(PoseStack p, Vec3 cam, ClientState.Effect f, float t, MultiBufferSource items) {
         Vec3 ahead = forward(f.yaw);
         p.pushPose();
@@ -190,8 +224,8 @@ public class WorldFx {
                 }
                 if (t > 40) {
                     float rise = ramp(t, 40, 95);
-                    for (int s = -1; s <= 1; s += 2) {
-                        ItemStack sword = new ItemStack(s < 0 ? EvilGod.SOGETSU.get() : EvilGod.ECHO.get());
+                    for (int s = 0; s <= 0; s++) {
+                        ItemStack sword = new ItemStack(EvilGod.KAI.get());
                         p.pushPose();
                         float side = s * .65F;
                         p.translate(-Mth.cos(f.yaw * Mth.DEG_TO_RAD) * side, -.8F + 2.2F * rise + .07F * Mth.sin(t * .1F + s),
@@ -282,7 +316,7 @@ public class WorldFx {
                     p.translate(Mth.cos(rad) * r, 1.1F + .25F * Mth.sin(t * .4F + i), Mth.sin(rad) * r);
                     p.mulPose(Axis.YP.rotationDegrees(-deg));
                     p.mulPose(Axis.ZP.rotationDegrees(-90));
-                    sword(p, items, i % 2 == 0 ? EvilGod.SOGETSU.get() : EvilGod.ECHO.get(), 1.15F * fade);
+                    sword(p, items, EvilGod.KAI.get(), 1.15F * fade);
                     p.popPose();
                 }
                 for (int i = 0; i < 4; i++) {
@@ -325,7 +359,7 @@ public class WorldFx {
                     p.translate(x, y + size * 1.2F, z);
                     p.mulPose(Axis.YP.rotationDegrees(-i * 45));
                     p.mulPose(Axis.XP.rotationDegrees(180));
-                    sword(p, items, i % 2 == 0 ? EvilGod.SOGETSU.get() : EvilGod.ECHO.get(), size * fade);
+                    sword(p, items, EvilGod.KAI.get(), size * fade);
                     p.popPose();
                 }
                 if (t >= 22) {
@@ -333,6 +367,121 @@ public class WorldFx {
                     wall(p, w * .9F, 4 * fade, color(150 * fade, 0xFF1228));
                     wall(p, w * .55F, 7 * fade, color(110 * fade, 0xFFE0E0));
                     if (t < 34) bolts(p, t, 7, 9, 22);
+                }
+            }
+            case Dominion.OVERWRITE -> {
+                move(p, f.pos, cam);
+                float tall = Math.max(1, f.extra / 10F), fade = 1 - ramp(t, 56, 70);
+                circle(p, .06F, (1.5F + tall) * ramp(t, 0, 10), t * 5, fade);
+                for (int k = 0; k < 3; k++) { // erase rings sweeping down the target
+                    float scan = (t * .06F + k / 3F) % 1;
+                    p.pushPose();
+                    p.translate(0, (tall + .6F) * (1 - scan), 0);
+                    wall(p, tall * .55F + .35F, .09F, color(235 * fade, k == 1 ? 0xFFFFFF : 0xFF1030));
+                    p.popPose();
+                }
+                RandomSource noise = RandomSource.create((long) (t / 2));
+                for (int i = 0; i < 9; i++) {
+                    float y = noise.nextFloat() * (tall + .4F), x = noise.nextFloat() - .5F, w = .3F + noise.nextFloat() * tall * .7F;
+                    box(p, true, color(150 * fade, i % 3 == 0 ? 0xFFFFFF : 0xFF1030), x - w, y, x - .03F, x + w * .3F, y + .06F, x + .03F);
+                }
+                RandomSource seed = RandomSource.create(f.caster * 31L + 5);
+                for (int i = 0; i < 70; i++) { // the body breaks into blocks and drifts away
+                    float x = (seed.nextFloat() - .5F) * tall * .7F, y = seed.nextFloat() * tall, z = (seed.nextFloat() - .5F) * tall * .7F;
+                    float go = Math.max(0, t - 18 - (1 - y / tall) * 24);
+                    if (go <= 0) continue;
+                    float size = .09F * (1 - ramp(go, 14, 34));
+                    y += go * .09F;
+                    x += Mth.sin(go * .2F + i) * go * .02F;
+                    z += Mth.cos(go * .2F + i) * go * .02F;
+                    box(p, i % 2 == 0, i % 2 == 0 ? 0xE0FF1030 : 0xFF14040A, x - size, y - size, z - size, x + size, y + size, z + size);
+                }
+                if (t > 46) wall(p, (t - 46) * .5F, .4F, color(200 * fade, 0xFF1030));
+            }
+            case Dominion.TIMESTOP -> {
+                move(p, f.pos, cam);
+                float fade = 1 - ramp(t, 185, 200), size = ramp(t, 0, 24);
+                float turned = 9 * (1 - (float) Math.exp(-t / 14F)); // the clock grinds to a halt
+                ground(p, OUTER, .08F, 24 * size, turned * 40, fade);
+                ground(p, INNER, .12F, 13 * size, -turned * 70, fade);
+                for (int hand = 0; hand < 2; hand++) {
+                    float a = turned * (hand == 0 ? 1 : .35F), length = hand == 0 ? 12 * size : 7 * size;
+                    beam(p, true, color(220 * fade, 0xFFF0F0), at(0, .25F, 0), at(Mth.cos(a) * length, .25F, Mth.sin(a) * length), .25F);
+                }
+                if (t < 30) wall(p, t * 1.4F, 6, color(130 * (1 - t / 30), 0xFFE0E0));
+                RandomSource seed = RandomSource.create(99);
+                for (int i = 0; i < 110; i++) { // shards hanging motionless in the air
+                    float a = seed.nextFloat() * Mth.TWO_PI, r = 3 + seed.nextFloat() * 20, y = .5F + seed.nextFloat() * 9;
+                    float x = Mth.cos(a) * r * size, z = Mth.sin(a) * r * size, s = .04F + seed.nextFloat() * .09F;
+                    box(p, true, color(190 * fade, i % 3 == 0 ? 0xFFFFFF : 0xFF2038), x - s * .4F, y - s * 2, z - s * .4F, x + s * .4F, y + s * 2, z + s * .4F);
+                }
+            }
+            case Dominion.ABYSS -> {
+                move(p, f.pos, cam);
+                float grow = ramp(t, 0, 36), collapse = ramp(t, 74, 82);
+                float core = 2.6F * grow * (1 - collapse) * (1 + .06F * Mth.sin(t * .8F));
+                if (t < 82) {
+                    sphere(p, false, 0xFF060006, core);
+                    sphere(p, true, 0x50FF1030, core * 1.14F);
+                    for (int ring = 0; ring < 2; ring++) {
+                        p.pushPose();
+                        p.mulPose(Axis.ZP.rotationDegrees(ring == 0 ? 22 : -38));
+                        ground(p, ring == 0 ? OUTER : INNER, 0, core * (ring == 0 ? 3.1F : 2.3F), t * (ring == 0 ? 9 : -13), 1);
+                        p.popPose();
+                    }
+                    for (int i = 0; i < 48; i++) {
+                        float life = (t * .03F + i * .137F) % 1, a = i * 2.4F + life * 5, r = 16 * (1 - life) * grow + core;
+                        float y = Mth.sin(i * 1.9F) * 5 * (1 - life), s = .08F + (i % 4) * .05F;
+                        float x = Mth.cos(a) * r, z = Mth.sin(a) * r;
+                        box(p, false, i % 3 == 0 ? 0xFF7A0A18 : 0xFF1A0C12, x - s, y - s, z - s, x + s, y + s, z + s);
+                        beam(p, true, 0x80FF1830, at(x, y, z), at(Mth.cos(a - .45F) * (r + 1.3F), y * 1.12F, Mth.sin(a - .45F) * (r + 1.3F)), .08F);
+                    }
+                } else {
+                    float w = t - 82, fade = 1 - ramp(t, 88, 105);
+                    sphere(p, true, color(120 * fade, 0xFF2038), w * .9F);
+                    sphere(p, true, color(200 * (1 - ramp(w, 0, 8)), 0xFFF0F0), w * .45F);
+                    p.translate(0, -4, 0);
+                    wall(p, w * 1.3F, 2.5F, color(190 * fade, 0xFF1030));
+                    if (t < 96) bolts(p, t, 10, 11, 18);
+                }
+            }
+            case Arts.EXCALIBUR -> {
+                move(p, f.pos, cam);
+                p.mulPose(Axis.YP.rotationDegrees(-f.yaw)); // local +Z is forward
+                float charge = ramp(t, 4, 42), swing = ramp(t, 44, 52), fade = 1 - ramp(t, 66, 86);
+                float angle = (Mth.HALF_PI + .12F) * (1 - swing * swing);
+                Vector3f hands = at(0, 2.3F - 1.1F * swing, .2F + .6F * swing);
+                float length = 4 + 44 * charge, width = .3F + 1.6F * charge;
+                lightBlade(p, hands, angle, length, width, fade, t);
+                if (t > 44 && t < 60) // after images of the swing
+                    for (int k = 1; k <= 4; k++)
+                        lightBlade(p, hands, Math.min(angle + k * .22F, Mth.HALF_PI + .12F), length, width * .7F,
+                                (1 - k * .2F) * (1 - ramp(t, 52, 60)), t);
+                circle(p, .06F, 5 * charge, t * 4, fade);
+                if (t < 46) { // red light streaming into the sword
+                    RandomSource seed = RandomSource.create(17);
+                    for (int i = 0; i < 110; i++) {
+                        float a = seed.nextFloat() * Mth.TWO_PI, r = 4 + seed.nextFloat() * 10, y = seed.nextFloat() * 9;
+                        float go = (t * .04F + seed.nextFloat()) % 1;
+                        Vector3f from = at(Mth.cos(a) * r, y, Mth.sin(a) * r);
+                        Vector3f to = new Vector3f(hands).add(0, seed.nextFloat() * length * .35F, 0);
+                        beam(p, true, color(230 * go, i % 5 == 0 ? 0xFFD0D0 : 0xFF1028),
+                                new Vector3f(from).lerp(to, go * go), new Vector3f(from).lerp(to, Math.min(1, go * go + .09F)), .09F);
+                    }
+                }
+                if (t >= 50) {
+                    float w = t - 50, gone = 1 - ramp(t, 60, 86);
+                    quad(p, true, color(150 * gone, 0xFF1028), at(-3.5, .1, 0), at(3.5, .1, 0), at(1.5, .1, 48), at(-1.5, .1, 48));
+                    for (int i = 0; i < 9; i++) {
+                        p.pushPose();
+                        p.translate(0, 0, 4 + i * 5.3F);
+                        wall(p, .5F + w * .45F, 5 * gone, color(130 * gone, i % 2 == 0 ? 0xFF1830 : 0xFFB0B0));
+                        p.popPose();
+                    }
+                    for (int s = -1; s <= 1; s += 2) for (int i = 0; i < 16; i++) {
+                        float z = 2 + i * 3, h = (2.5F + 2 * Mth.sin(i * 2.3F)) * gone;
+                        beam(p, true, color(200 * gone, 0xFF1028), at(s * 1.2F, 0, z), at(s * (2.2F + w * .12F), h, z + 1.5F), .28F);
+                    }
                 }
             }
             default -> {}

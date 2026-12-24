@@ -1,0 +1,52 @@
+{
+ "category": "longsword",
+ "collider": {
+  "number": 4,
+  "size": [
+   0.45,
+   0.4,
+   0.9
+  ],
+  "center": [
+   0.0,
+   0.0,
+   -0.85
+  ]
+ },
+ "swing_sound": "epicfight:entity.weapon.whoosh_sharp",
+ "hit_sound": "epicfight:entity.hit.blade",
+ "hit_particle": "epicfight:hit_blade",
+ "styles": {
+  "default": "two_hand"
+ },
+ "combos": {
+  "two_hand": [
+   "epicfight:biped/combat/longsword_auto1",
+   "epicfight:biped/combat/longsword_auto2",
+   "epicfight:biped/combat/longsword_auto3",
+   "epicfight:biped/combat/uchigatana_auto3",
+   "epicfight:biped/combat/tachi_auto3",
+   "epicfight:biped/combat/greatsword_auto2",
+   "epicfight:biped/combat/longsword_liechtenauer_auto3",
+   "epicfight:biped/combat/longsword_dash",
+   "epicfight:biped/combat/longsword_airslash"
+  ]
+ },
+ "innate_skills": {
+  "two_hand": "epicfight:sharp_stab"
+ },
+ "livingmotion_modifier": {
+  "two_hand": {
+   "block": "epicfight:biped/skill/guard_longsword",
+   "idle": "epicfight:biped/living/hold_longsword",
+   "kneel": "epicfight:biped/living/hold_longsword",
+   "walk": "epicfight:biped/living/walk_longsword",
+   "chase": "epicfight:biped/living/walk_longsword",
+   "run": "epicfight:biped/living/run_longsword",
+   "sneak": "epicfight:biped/living/hold_longsword",
+   "swim": "epicfight:biped/living/hold_longsword",
+   "float": "epicfight:biped/living/hold_longsword",
+   "fall": "epicfight:biped/living/hold_longsword"
+  }
+ }
+}

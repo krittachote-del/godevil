@@ -33,5 +33,20 @@
  "lore.evilgod.3": "Whoever holds it is the end of all things",
  "lore.evilgod.4": "[ WARNING: power cannot be measured ]",
  "screen.evilgod.revert": "Human form",
- "msg.evilgod.reverted": "You are back in human form"
+ "msg.evilgod.reverted": "You are back in human form",
+ "item.evilgod.sogetsu_kai": "Sogetsu Kai",
+ "skill.evilgod.4": "Overwrite the End",
+ "skill.evilgod.4.desc": "Remove the target from the world data",
+ "skill.evilgod.5": "Abyssal Time Stop",
+ "skill.evilgod.5.desc": "Freeze everything around you for 10 seconds",
+ "skill.evilgod.6": "Blood Abyss",
+ "skill.evilgod.6.desc": "A black core drags everything in and erases it",
+ "msg.evilgod.cooldown": "Ready in %s seconds",
+ "msg.evilgod.notarget": "Aim at a target first",
+ "msg.evilgod.protected": "This one cannot be overwritten",
+ "msg.evilgod.overwritten": "%s was overwritten, as if never existing",
+ "msg.evilgod.erased_kick": "Your existence has been overwritten",
+ "key.evilgod.art4": "Sword art: Excalibur",
+ "art.evilgod.4": "Excalibur",
+ "skill.evilgod.7": "EXCALIBUR"
 }

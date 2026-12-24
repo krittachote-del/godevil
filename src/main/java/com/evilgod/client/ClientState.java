@@ -1,6 +1,7 @@
 package com.evilgod.client;
 
 import com.evilgod.Arts;
+import com.evilgod.Dominion;
 import com.evilgod.Net;
 import com.evilgod.Skills;
 import net.minecraft.client.Minecraft;
@@ -11,7 +12,7 @@ public class ClientState {
     public static int ticks;
     public static int armed = -1;
     public static float shake;
-    public static final int[] artReady = new int[4];
+    public static final int[] artReady = new int[5];
     public static final Map<Integer, Look> LOOKS = new HashMap<>();
     public static final List<Effect> FX = new ArrayList<>();
 
@@ -41,7 +42,7 @@ public class ClientState {
         l.demon = m.demon();
         l.form = m.form();
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player != null && m.id() == mc.player.getId() && !m.demon()) armed = -1;
+        if (mc.player != null && m.id() == mc.player.getId() && (!m.demon() || m.form() < 3 && armed >= 4)) armed = -1;
     }
 
     public static void onFx(Net.Fx m) {
@@ -54,6 +55,10 @@ public class ClientState {
             case Arts.STORM -> 42;
             case Arts.DASH -> 24;
             case Arts.FALL -> 50;
+            case Dominion.OVERWRITE -> 70;
+            case Dominion.TIMESTOP -> 200;
+            case Dominion.ABYSS -> 105;
+            case Arts.EXCALIBUR -> 86;
             default -> 40;
         };
         if (m.type() == Skills.CLAIM) FX.removeIf(f -> f.type == Skills.SUMMON && f.caster == m.caster());
@@ -66,6 +71,10 @@ public class ClientState {
                 case Skills.LUCIFER -> 190 + Math.min(m.extra(), 60);
                 case Skills.HALF -> 110;
                 case Skills.FULL -> 170;
+                case Dominion.OVERWRITE -> 70;
+                case Dominion.TIMESTOP -> 45;
+                case Dominion.ABYSS -> 95;
+                case Arts.EXCALIBUR -> 80;
                 default -> 0;
             };
             if (length > 0) Cutscene.start(effect, length);
@@ -88,7 +97,8 @@ public class ClientState {
         for (Effect f : FX) { // camera shake on the heavy hits
             int age = (int) f.age(0);
             boolean hit = f.type == Arts.FALL && age == 22 || f.type == Arts.DASH && age == 5
-                    || f.type == Skills.LUCIFER && age == 160;
+                    || f.type == Skills.LUCIFER && age == 160 || f.type == Arts.EXCALIBUR && age >= 50 && age < 58
+                    || f.type == Dominion.OVERWRITE && age == 48 || f.type == Dominion.ABYSS && age == 82;
             if (hit && mc.player != null && mc.player.position().distanceTo(f.pos) < 48) shake = 1;
         }
         FX.removeIf(f -> f.age(0) > f.life);
