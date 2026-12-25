@@ -73,7 +73,7 @@ public class Dominion {
                 ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p)).getLocation();
     }
 
-    private static Entity aim(ServerPlayer p, double range) {
+    static Entity aim(ServerPlayer p, double range) {
         Vec3 eye = p.getEyePosition(), end = lookPoint(p, range);
         EntityHitResult hit = ProjectileUtil.getEntityHitResult(p.level(), p, eye, end, new AABB(eye, end).inflate(1),
                 e -> (e instanceof LivingEntity || e instanceof PartEntity<?>) && !e.isSpectator(), 0.5F);
@@ -96,7 +96,9 @@ public class Dominion {
         other.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, ticks, 9));
     }
 
-    private static void hold(Entity e, int ticks) {
+    static void release(Entity e) { HELD.remove(e); }
+
+    static void hold(Entity e, int ticks) {
         if (e instanceof Player other) slow(other, ticks);
         else HELD.put(e, new Hold(e.position(), e.level().getGameTime() + ticks));
     }

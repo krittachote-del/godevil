@@ -46,7 +46,12 @@
  "msg.evilgod.protected": "This one cannot be overwritten",
  "msg.evilgod.overwritten": "%s was overwritten, as if never existing",
  "msg.evilgod.erased_kick": "Your existence has been overwritten",
- "key.evilgod.art4": "Sword art: Excalibur",
+ "key.evilgod.art4": "Finisher (Excalibur / Death)",
  "art.evilgod.4": "Excalibur",
- "skill.evilgod.7": "EXCALIBUR"
+ "skill.evilgod.7": "EXCALIBUR",
+ "item.evilgod.sogetsu_scythe": "Death Scythe",
+ "key.evilgod.morph": "Switch sword/scythe",
+ "art.evilgod.5": "Death",
+ "skill.evilgod.8": "DEATH",
+ "skill.evilgod.9": "Scythe Release"
 }

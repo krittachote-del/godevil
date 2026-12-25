@@ -46,7 +46,12 @@
  "msg.evilgod.protected": "ไม่สามารถเขียนทับผู้นี้ได้",
  "msg.evilgod.overwritten": "%s ถูกเขียนทับ จนราวกับไม่เคยมีอยู่",
  "msg.evilgod.erased_kick": "ตัวตนของคุณถูกเขียนทับแล้ว",
- "key.evilgod.art4": "ท่าดาบ: Excalibur",
+ "key.evilgod.art4": "ท่าไม้ตาย (Excalibur / ความตาย)",
  "art.evilgod.4": "Excalibur",
- "skill.evilgod.7": "EXCALIBUR"
+ "skill.evilgod.7": "EXCALIBUR",
+ "item.evilgod.sogetsu_scythe": "เคียวมัจจุราช",
+ "key.evilgod.morph": "สลับ ดาบ/เคียว",
+ "art.evilgod.5": "ความตาย",
+ "skill.evilgod.8": "ความตาย",
+ "skill.evilgod.9": "ปลดปล่อยเคียว"
 }

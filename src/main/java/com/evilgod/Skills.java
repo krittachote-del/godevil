@@ -54,10 +54,12 @@ public class Skills {
     private static int radius(Player p) { return data(p).contains("radius") ? data(p).getInt("radius") : 40; }
 
     public static boolean immortal(Player p) {
-        return isDemon(p) && (form(p) >= 2 || BUSY.getOrDefault(p.getUUID(), 0L) > p.level().getGameTime());
+        return isDemon(p) && !Death.doomed(p) && (form(p) >= 2 || BUSY.getOrDefault(p.getUUID(), 0L) > p.level().getGameTime());
     }
 
     public static void busy(Player p, int ticks) { BUSY.put(p.getUUID(), p.level().getGameTime() + ticks); }
+
+    public static boolean isBusy(Player p) { return BUSY.getOrDefault(p.getUUID(), 0L) > p.level().getGameTime(); }
 
     public static void later(int ticks, Runnable r) { TASKS.add(new Task(ticks, r)); }
 
@@ -143,6 +145,7 @@ public class Skills {
     }
 
     public static void action(ServerPlayer p, int skill) {
+        if (skill == -3) { Death.morph(p); return; }
         if (skill >= 10) { Arts.use(p, skill - 10); return; } // sword arts only need the sword
         if (!isDemon(p) || p.isSpectator() || !p.isAlive()) return;
         long now = p.level().getGameTime();
@@ -198,10 +201,10 @@ public class Skills {
         CLAIMS.remove(p.getUUID());
         if (now > ready + 1200) return;
         ItemStack main = p.getMainHandItem().copy();
-        p.getInventory().clearOrCountMatchingItems(s -> s.is(EvilGod.KAI.get()) || Twin.isEcho(s), -1, p.inventoryMenu.getCraftSlots());
+        p.getInventory().clearOrCountMatchingItems(s -> s.is(EvilGod.KAI.get()) || s.is(EvilGod.SCYTHE.get()) || Twin.isEcho(s), -1, p.inventoryMenu.getCraftSlots());
         p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(EvilGod.KAI.get()));
         for (ItemStack s : new ItemStack[]{main})
-            if (!s.isEmpty() && !s.is(EvilGod.KAI.get()) && !Twin.isEcho(s)) p.getInventory().placeItemBackInInventory(s);
+            if (!s.isEmpty() && !s.is(EvilGod.KAI.get()) && !s.is(EvilGod.SCYTHE.get()) && !Twin.isEcho(s)) p.getInventory().placeItemBackInInventory(s);
         if (form(p) < 1) setForm(p, 1);
         int inf = MobEffectInstance.INFINITE_DURATION;
         p.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, inf, 2, false, false));

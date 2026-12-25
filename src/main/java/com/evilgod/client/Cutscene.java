@@ -1,6 +1,7 @@
 package com.evilgod.client;
 
 import com.evilgod.Arts;
+import com.evilgod.Death;
 import com.evilgod.Dominion;
 import com.evilgod.Skills;
 import net.minecraft.client.CameraType;
@@ -38,6 +39,13 @@ public class Cutscene {
             {0, 2.6F, 1.6F, 3.6F, 0, 1.8F, 0}, {24, 4.5F, .8F, 1, 0, 3.5F, 0}, {42, 5, 4, -7, 0, 5, 5},
             {54, 8, 5, -9, 0, 1, 16}, {80, 9, 7, -10, 0, 1, 18}};
 
+    private static final float[][] DEATH = {
+            {0, 2.5F, 1.5F, -5, 0, 1.5F, 0}, {28, -5, 1, -4, 0, 3, 1.5F}, {50, -1.5F, 2.5F, -10, 0, 3.2F, 1},
+            {62, 1, 1.4F, -7, 0, 2, 0}, {100, 4, 4, -10, 0, 2, 0}};
+    private static final float[][] MORPH = {
+            {0, 0, 1.6F, 5, 0, 1.6F, 0}, {18, 4.5F, 2.5F, 2.5F, 0, 2.8F, 0}, {34, -3.5F, 1.2F, 4, 0, 2, 0},
+            {50, -.5F, 1.3F, 4.5F, 0, 1.5F, 0}};
+
     private static ClientState.Effect scene;
     private static Marker camera;
     private static CameraType oldType;
@@ -54,7 +62,7 @@ public class Cutscene {
         scene = effect;
         length = ticks;
         camera = new Marker(EntityType.MARKER, mc.level);
-        if (effect.type == Arts.EXCALIBUR) EpicBridge.vanillaPose(true);
+        if (effect.type == Arts.EXCALIBUR || effect.type == Death.DEATH || effect.type == Death.MORPH) EpicBridge.vanillaPose(true);
         mc.options.setCameraType(CameraType.FIRST_PERSON);
     }
 
@@ -81,6 +89,8 @@ public class Cutscene {
             case Dominion.TIMESTOP -> TIMESTOP;
             case Dominion.ABYSS -> ABYSS;
             case Arts.EXCALIBUR -> EXCALIBUR;
+            case Death.DEATH -> DEATH;
+            case Death.MORPH -> MORPH;
             default -> FULL;
         };
         int i = 0;

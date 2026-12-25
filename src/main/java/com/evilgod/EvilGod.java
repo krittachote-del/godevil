@@ -17,6 +17,8 @@ public class EvilGod {
     public static final RegistryObject<Item> ECHO = sword("sogetsu_echo", "SOGETSU");
     public static final RegistryObject<Item> KAI = sword("sogetsu_kai", "SOGETSU KAI");
 
+    public static final RegistryObject<Item> SCYTHE = sword("sogetsu_scythe", "DEATH SCYTHE");
+
     // the *_echo items are the second blade shown while the sword is held
     private static RegistryObject<Item> sword(String id, String label) {
         return ITEMS.register(id, () -> new SogetsuItem(label));
@@ -32,6 +34,7 @@ public class EvilGod {
     private void tabs(BuildCreativeModeTabContentsEvent e) {
         if (e.getTabKey() == CreativeModeTabs.COMBAT) {
             e.accept(KAI.get());
+            e.accept(SCYTHE.get());
             e.accept(SOGETSU.get());
         }
     }

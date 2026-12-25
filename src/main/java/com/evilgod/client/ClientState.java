@@ -1,6 +1,7 @@
 package com.evilgod.client;
 
 import com.evilgod.Arts;
+import com.evilgod.Death;
 import com.evilgod.Dominion;
 import com.evilgod.Net;
 import com.evilgod.Skills;
@@ -59,6 +60,8 @@ public class ClientState {
             case Dominion.TIMESTOP -> 200;
             case Dominion.ABYSS -> 105;
             case Arts.EXCALIBUR -> 86;
+            case Death.DEATH -> 110;
+            case Death.MORPH -> m.extra() == 0 ? 55 : 18;
             default -> 40;
         };
         if (m.type() == Skills.CLAIM) FX.removeIf(f -> f.type == Skills.SUMMON && f.caster == m.caster());
@@ -75,6 +78,8 @@ public class ClientState {
                 case Dominion.TIMESTOP -> 45;
                 case Dominion.ABYSS -> 95;
                 case Arts.EXCALIBUR -> 80;
+                case Death.DEATH -> 100;
+                case Death.MORPH -> m.extra() == 0 ? 50 : 0;
                 default -> 0;
             };
             if (length > 0) Cutscene.start(effect, length);
@@ -98,6 +103,7 @@ public class ClientState {
             int age = (int) f.age(0);
             boolean hit = f.type == Arts.FALL && age == 22 || f.type == Arts.DASH && age == 5
                     || f.type == Skills.LUCIFER && age == 160 || f.type == Arts.EXCALIBUR && age >= 50 && age < 58
+                    || f.type == Death.DEATH && age == 60 || f.type == Death.MORPH && f.extra == 0 && age == 32
                     || f.type == Dominion.OVERWRITE && age == 48 || f.type == Dominion.ABYSS && age == 82;
             if (hit && mc.player != null && mc.player.position().distanceTo(f.pos) < 48) shake = 1;
         }

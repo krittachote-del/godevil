@@ -1,6 +1,7 @@
 package com.evilgod.client;
 
 import com.evilgod.Arts;
+import com.evilgod.Death;
 import com.evilgod.Dominion;
 import com.evilgod.EvilGod;
 import com.evilgod.Skills;
@@ -40,6 +41,8 @@ public class WorldFx {
             if (f.type == Dominion.TIMESTOP) best = Math.max(best, .55F * ramp(t, 0, 8) * (1 - ramp(t, 185, 200)));
             if (f.type == Dominion.ABYSS) best = Math.max(best, .7F * ramp(t, 0, 30) * (1 - ramp(t, 90, 105)));
             if (f.type == Arts.EXCALIBUR) best = Math.max(best, .6F * ramp(t, 0, 30) * (1 - ramp(t, 66, 86)));
+            if (f.type == Death.DEATH) best = Math.max(best, .95F * ramp(t, 0, 25) * (1 - ramp(t, 85, 110)));
+            if (f.type == Death.MORPH && f.extra == 0) best = Math.max(best, .6F * ramp(t, 0, 12) * (1 - ramp(t, 38, 55)));
         }
         return best;
     }
@@ -207,6 +210,36 @@ public class WorldFx {
                 last = next;
             }
         }
+    }
+
+    private static void disc(PoseStack p, float y, float r, int argb) {
+        for (int i = 0; i < 32; i++) {
+            float a = i * Mth.TWO_PI / 32, b = a + Mth.TWO_PI / 32;
+            quad(p, false, argb, at(0, y, 0), at(Mth.cos(a) * r, y, Mth.sin(a) * r), at(Mth.cos(b) * r, y, Mth.sin(b) * r), at(0, y, 0));
+        }
+    }
+
+    /** A hooded figure in a torn robe, facing -Z. */
+    private static void reaper(PoseStack p, float size, float fade, float t) {
+        if (fade <= .05F) return;
+        float shoulder = size * 1.45F;
+        for (int i = 0; i < 16; i++) {
+            float a = i * Mth.TWO_PI / 16, b = a + Mth.TWO_PI / 16;
+            float flap = .1F * size * Mth.sin(t * .2F + i * 2.1F), hem = (i % 2) * size * .22F;
+            quad(p, false, i % 2 == 0 ? 0xFF09050A : 0xFF170B14,
+                    at(Mth.cos(a) * size * .34F, shoulder, Mth.sin(a) * size * .24F),
+                    at(Mth.cos(b) * size * .34F, shoulder, Mth.sin(b) * size * .24F),
+                    at(Mth.cos(b) * size * .78F + flap, hem, Mth.sin(b) * size * .6F),
+                    at(Mth.cos(a) * size * .78F + flap, hem, Mth.sin(a) * size * .6F));
+        }
+        p.pushPose();
+        p.translate(0, shoulder + size * .26F, 0);
+        sphere(p, false, 0xFF0D060E, size * .36F);
+        box(p, false, 0xFF000000, -size * .2F, -size * .2F, -size * .39F, size * .2F, size * .14F, -size * .3F);
+        for (int s = -1; s <= 1; s += 2)
+            box(p, true, 0xFFFF1020, s * size * .09F - size * .04F, -size * .03F, -size * .41F,
+                    s * size * .09F + size * .04F, size * .015F, -size * .395F);
+        p.popPose();
     }
 
     private static void effect(PoseStack p, Vec3 cam, ClientState.Effect f, float t, MultiBufferSource items) {
@@ -481,6 +514,96 @@ public class WorldFx {
                     for (int s = -1; s <= 1; s += 2) for (int i = 0; i < 16; i++) {
                         float z = 2 + i * 3, h = (2.5F + 2 * Mth.sin(i * 2.3F)) * gone;
                         beam(p, true, color(200 * gone, 0xFF1028), at(s * 1.2F, 0, z), at(s * (2.2F + w * .12F), h, z + 1.5F), .28F);
+                    }
+                }
+            }
+            case Death.DEATH -> {
+                move(p, f.pos, cam);
+                p.mulPose(Axis.YP.rotationDegrees(-f.yaw)); // +Z points away from the caster
+                float tall = Math.max(1, f.extra / 10F), in = ramp(t, 0, 28), fade = 1 - ramp(t, 82, 108);
+                disc(p, .05F, (2 + tall * 1.5F) * in, color(225 * fade, 0x050005));
+                circle(p, .09F, (2.5F + tall * 1.5F) * in, -t * 2, fade);
+                float bind = ramp(t, 8, 26);
+                for (int i = 0; i < 6 && t < 60 && bind > 0; i++) { // chains
+                    float a = i * Mth.TWO_PI / 6 + .3F, r = 2.5F + tall;
+                    Vector3f from = at(Mth.cos(a) * r, .05, Mth.sin(a) * r);
+                    Vector3f to = new Vector3f(from).lerp(at(0, tall * (.3F + .1F * i), 0), bind);
+                    beam(p, false, 0xFF1A0A10, from, to, .12F);
+                    beam(p, true, 0xA0FF0A20, from, to, .05F);
+                }
+                float size = Math.max(2.3F, tall * 1.4F), rise = ramp(t, 6, 34);
+                p.pushPose();
+                p.translate(0, (rise - 1) * size * 2.2F, 1.2F + tall * .5F);
+                if (rise > 0) reaper(p, size, fade, t);
+                p.popPose();
+                if (t > 14) { // the reaper's scythe
+                    float swing = ramp(t, 53, 63);
+                    p.pushPose();
+                    p.translate(size * .9F, size * 1.2F, .35F);
+                    p.mulPose(Axis.ZP.rotationDegrees(-70 * (1 - swing) + 118 * swing));
+                    sword(p, items, EvilGod.SCYTHE.get(), size * 1.25F * ramp(t, 14, 34) * fade);
+                    p.popPose();
+                }
+                if (t > 56 && t < 78) {
+                    float a = 1 - ramp(t, 63, 78), radius = 3 + tall;
+                    Vector3f up = at(-.55F, -.83F, 0), right = at(.83F, -.55F, 0);
+                    p.pushPose();
+                    p.translate(.55F * radius, tall * .5F + .83F * radius, 0);
+                    arc(p, right, up, radius, 2.4F, 1.5F, color(210 * a, 0xFF0A20));
+                    arc(p, right, up, radius + .06F, 2.2F, .45F, color(255 * a, 0xFFF4F4));
+                    p.popPose();
+                }
+                if (t >= 60) {
+                    float w = t - 60, flash = 1 - ramp(w, 0, 16);
+                    for (int s = -1; s <= 1; s += 2)
+                        beam(p, true, color(255 * flash, 0xFFFFFF), at(-4 * s, tall * .5F + 3, 0), at(4 * s, tall * .5F - 3, 0), .3F);
+                    wall(p, .5F + w * .4F, .45F, color(210 * fade, 0xFF0A20));
+                    RandomSource seed = RandomSource.create(41);
+                    for (int i = 0; i < 36; i++) { // the soul leaving
+                        float a = seed.nextFloat() * Mth.TWO_PI + w * .12F, r = seed.nextFloat() * (1 + w * .03F);
+                        float y = seed.nextFloat() * tall + w * (.05F + seed.nextFloat() * .12F);
+                        Vector3f from = at(Mth.cos(a) * r, y, Mth.sin(a) * r);
+                        beam(p, true, color(220 * fade, i % 3 == 0 ? 0xFF2038 : 0xF0F0FF), from, new Vector3f(from).add(0, .45F, 0), .07F);
+                    }
+                }
+            }
+            case Death.MORPH -> {
+                move(p, f.pos, cam);
+                if (f.extra == 1) { // back to the sword
+                    float k = Math.min(1, t / 18);
+                    wall(p, .6F + 1.6F * k, 2.5F, color(140 * (1 - k), 0xFFF0F0));
+                    circle(p, .06F, 1 + 2 * k, t * 6, 1 - k);
+                } else {
+                    float fade = 1 - ramp(t, 42, 55), tight = 1 - .75F * ramp(t, 14, 32);
+                    circle(p, .07F, 3.8F * ramp(t, 0, 12), t * 5, fade);
+                    for (int s = 0; s < 6 && t < 36; s++) {
+                        Vector3f last = null;
+                        for (int i = 0; i <= 18; i++) {
+                            float a = i * .36F + s * Mth.TWO_PI / 6 + t * .28F, r = 2.6F * tight;
+                            Vector3f next = at(Mth.cos(a) * r, i * .2F * ramp(t, 0, 16), Mth.sin(a) * r);
+                            if (last != null) beam(p, true, color(170 * (i / 18F), s % 2 == 0 ? 0xFF0A20 : 0x90001A), last, next, .1F);
+                            last = next;
+                        }
+                    }
+                    RandomSource seed = RandomSource.create(23);
+                    for (int i = 0; i < 40; i++) {
+                        float a = seed.nextFloat() * Mth.TWO_PI + t * .2F, r = (1 + seed.nextFloat() * 3) * tight;
+                        float y = seed.nextFloat() * 4, z = .05F + seed.nextFloat() * .07F;
+                        float x = Mth.cos(a) * r, d = Mth.sin(a) * r;
+                        box(p, true, color(220 * fade, i % 4 == 0 ? 0xFFFFFF : 0xFF1028), x - z, y - z * 3, d - z, x + z, y + z * 3, d + z);
+                    }
+                    if (t > 8 && t < 32) { // the scythe forms above, spins, drops into the hand
+                        float drop = ramp(t, 25, 32);
+                        p.pushPose();
+                        p.translate(0, 4.4F - 3.1F * drop, 0);
+                        p.mulPose(Axis.YP.rotationDegrees(t * t * 1.5F));
+                        p.mulPose(Axis.ZP.rotationDegrees(90 * (1 - drop)));
+                        sword(p, items, EvilGod.SCYTHE.get(), 1.8F * ramp(t, 8, 20) - .9F * drop);
+                        p.popPose();
+                    }
+                    if (t >= 32) {
+                        wall(p, (t - 32) * .4F, 3.5F * fade, color(190 * fade, 0xFF0A20));
+                        if (t < 40) bolts(p, t, 6, 3, 9);
                     }
                 }
             }

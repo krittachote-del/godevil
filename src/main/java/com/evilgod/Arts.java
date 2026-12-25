@@ -75,6 +75,10 @@ public class Arts {
                 });
             }
             case 4 -> {
+                if (p.getMainHandItem().is(EvilGod.SCYTHE.get())) { // the scythe's finisher is Death
+                    if (!Death.cast(p)) ready[art] = 0;
+                    return;
+                }
                 Vec3 start = p.position();
                 float yaw = p.getYRot() * Mth.DEG_TO_RAD;
                 Vec3 flat = new Vec3(-Mth.sin(yaw), 0, Mth.cos(yaw));
