@@ -53,5 +53,17 @@
  "key.evilgod.morph": "Switch sword/scythe",
  "art.evilgod.5": "Death",
  "skill.evilgod.8": "DEATH",
- "skill.evilgod.9": "Scythe Release"
+ "skill.evilgod.9": "Scythe Release",
+ "skill.evilgod.10": "THE END",
+ "art.evilgod.6": "THE END",
+ "skill.evilgod.rift": "Dimensional Rift",
+ "skill.evilgod.rift.desc": "Open a door to the void and walk in or out",
+ "skill.evilgod.banish": "Banish",
+ "skill.evilgod.banish.desc": "Imprison the target in the void",
+ "skill.evilgod.12": "BANISHMENT",
+ "key.evilgod.rift": "Open/close the rift",
+ "key.evilgod.banish": "Banish target",
+ "msg.evilgod.riftneed": "You need the full demon god form (skill IV)",
+ "msg.evilgod.banished": "%s was banished to the void",
+ "msg.evilgod.novoid": "The void dimension is missing; reload the world"
 }

@@ -6,3 +6,5 @@ Use: /evilgod , V = skill wheel, right-click = cast. /evilgod off
 1.2: smaller Sogetsu Kai (given by skill 1). Demon god skills V-VII. Erased players: /evilgod restore <name> (while they are offline).
 1.3: realistic mesh swords (forge:obj). Sogetsu Kai is one two-handed sword. H = Excalibur (100 damage, 10 s cooldown).
 1.4: long slim sword, animated scythe (J), H on scythe = Death.
+1.5: scythe Z = THE END (all creatures in loaded chunks of the current dimension).
+1.6: void dimension. U = rift, I = banish (full demon form). /evilgod release <name|all>.

@@ -1,6 +1,8 @@
 package com.evilgod.client;
 
 import com.evilgod.Arts;
+import com.evilgod.Realm;
+import com.evilgod.TheEnd;
 import com.evilgod.Death;
 import com.evilgod.Dominion;
 import com.evilgod.Skills;
@@ -46,6 +48,13 @@ public class Cutscene {
             {0, 0, 1.6F, 5, 0, 1.6F, 0}, {18, 4.5F, 2.5F, 2.5F, 0, 2.8F, 0}, {34, -3.5F, 1.2F, 4, 0, 2, 0},
             {50, -.5F, 1.3F, 4.5F, 0, 1.5F, 0}};
 
+    private static final float[][] THE_END = {
+            {0, 0, 1.2F, 4, 0, 1.8F, 0}, {30, -3, .6F, 3, 0, 2.5F, 0}, {47, 0, 2, -5, 0, 3, 3},
+            {70, 0, 14, -18, 0, 0, 6}, {95, 0, 19, -25, 0, 0, 8}};
+
+    private static final float[][] BANISH = {
+            {0, 4, 1.5F, -5, 0, 1.3F, 0}, {25, -4, 2, -4, 0, 1.3F, .5F}, {48, 0, 2.2F, -7, 0, 1.5F, 1}};
+
     private static ClientState.Effect scene;
     private static Marker camera;
     private static CameraType oldType;
@@ -62,7 +71,7 @@ public class Cutscene {
         scene = effect;
         length = ticks;
         camera = new Marker(EntityType.MARKER, mc.level);
-        if (effect.type == Arts.EXCALIBUR || effect.type == Death.DEATH || effect.type == Death.MORPH) EpicBridge.vanillaPose(true);
+        if (effect.type == Arts.EXCALIBUR || effect.type == Death.DEATH || effect.type == Death.MORPH || effect.type == TheEnd.END) EpicBridge.vanillaPose(true);
         mc.options.setCameraType(CameraType.FIRST_PERSON);
     }
 
@@ -91,6 +100,8 @@ public class Cutscene {
             case Arts.EXCALIBUR -> EXCALIBUR;
             case Death.DEATH -> DEATH;
             case Death.MORPH -> MORPH;
+            case TheEnd.END -> THE_END;
+            case Realm.BANISH -> BANISH;
             default -> FULL;
         };
         int i = 0;

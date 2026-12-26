@@ -3,7 +3,7 @@ loaderVersion="[47,)"
 license="All Rights Reserved"
 [[mods]]
 modId="evilgod"
-version="1.4.0"
+version="1.6.0"
 displayName="Evil God"
 description="/evilgod - become the demon god"
 [[dependencies.evilgod]]

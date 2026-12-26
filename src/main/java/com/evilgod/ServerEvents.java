@@ -31,6 +31,12 @@ public class ServerEvents {
                             : "Nothing restored for " + name + " (the player must be offline)"), true);
                     return ok ? 1 : 0;
                 })))
+                .then(Commands.literal("release").then(Commands.argument("who", StringArgumentType.word()).executes(c -> {
+                    if (c.getSource().getEntity() != null && Realm.prisoner(c.getSource().getEntity())) return 0;
+                    int n = Realm.release(c.getSource().getServer(), StringArgumentType.getString(c, "who"));
+                    c.getSource().sendSuccess(() -> Component.literal("Released from the void: " + n), true);
+                    return n;
+                })))
                 .then(Commands.literal("blocks").then(Commands.argument("destroy", BoolArgumentType.bool()).executes(c -> {
                     boolean on = BoolArgumentType.getBool(c, "destroy");
                     Skills.data(c.getSource().getPlayerOrException()).putBoolean("noBlocks", !on);

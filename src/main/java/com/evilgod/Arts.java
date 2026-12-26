@@ -35,6 +35,10 @@ public class Arts {
         ServerLevel level = p.serverLevel();
         switch (art) {
             case 0 -> {
+                if (p.getMainHandItem().is(EvilGod.SCYTHE.get())) { // the scythe's Z is THE END
+                    ready[art] = TheEnd.cast(p) ? now + 400 : 0;
+                    return;
+                }
                 Vec3 start = p.getEyePosition().add(0, -0.5, 0);
                 Vec3 dir = p.getLookAngle();
                 send(p, CRESCENT, start, (int) p.getXRot());

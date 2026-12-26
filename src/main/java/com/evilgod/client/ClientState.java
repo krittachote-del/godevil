@@ -1,6 +1,8 @@
 package com.evilgod.client;
 
 import com.evilgod.Arts;
+import com.evilgod.Realm;
+import com.evilgod.TheEnd;
 import com.evilgod.Death;
 import com.evilgod.Dominion;
 import com.evilgod.Net;
@@ -13,6 +15,11 @@ public class ClientState {
     public static int ticks;
     public static int armed = -1;
     public static float shake;
+    private static Object lastLevel;
+
+    public static String skillKey(int slot) {
+        return "skill.evilgod." + (slot == 7 ? "rift" : slot == 8 ? "banish" : String.valueOf(slot));
+    }
     public static final int[] artReady = new int[5];
     public static final Map<Integer, Look> LOOKS = new HashMap<>();
     public static final List<Effect> FX = new ArrayList<>();
@@ -62,9 +69,13 @@ public class ClientState {
             case Arts.EXCALIBUR -> 86;
             case Death.DEATH -> 110;
             case Death.MORPH -> m.extra() == 0 ? 55 : 18;
+            case TheEnd.END -> 115;
+            case Realm.RIFT -> m.extra() == 0 ? 400 : 20;
+            case Realm.BANISH -> 62;
             default -> 40;
         };
         if (m.type() == Skills.CLAIM) FX.removeIf(f -> f.type == Skills.SUMMON && f.caster == m.caster());
+        if (m.type() == Realm.RIFT) FX.removeIf(f -> f.type == Realm.RIFT && f.caster == m.caster());
         Effect effect = new Effect(m, life);
         FX.add(effect);
         Minecraft mc = Minecraft.getInstance();
@@ -80,6 +91,8 @@ public class ClientState {
                 case Arts.EXCALIBUR -> 80;
                 case Death.DEATH -> 100;
                 case Death.MORPH -> m.extra() == 0 ? 50 : 0;
+                case TheEnd.END -> 95;
+                case Realm.BANISH -> 48;
                 default -> 0;
             };
             if (length > 0) Cutscene.start(effect, length);
@@ -97,13 +110,17 @@ public class ClientState {
 
     public static void tick() {
         ticks++;
+        if (Minecraft.getInstance().level != lastLevel) { // effects belong to the dimension they were made in
+            lastLevel = Minecraft.getInstance().level;
+            FX.clear();
+        }
         shake *= 0.82F;
         Minecraft mc = Minecraft.getInstance();
         for (Effect f : FX) { // camera shake on the heavy hits
             int age = (int) f.age(0);
             boolean hit = f.type == Arts.FALL && age == 22 || f.type == Arts.DASH && age == 5
                     || f.type == Skills.LUCIFER && age == 160 || f.type == Arts.EXCALIBUR && age >= 50 && age < 58
-                    || f.type == Death.DEATH && age == 60 || f.type == Death.MORPH && f.extra == 0 && age == 32
+                    || f.type == TheEnd.END && age >= 50 && age < 60 || f.type == Death.DEATH && age == 60 || f.type == Death.MORPH && f.extra == 0 && age == 32
                     || f.type == Dominion.OVERWRITE && age == 48 || f.type == Dominion.ABYSS && age == 82;
             if (hit && mc.player != null && mc.player.position().distanceTo(f.pos) < 48) shake = 1;
         }

@@ -77,7 +77,7 @@ public class Death {
     }
 
     /** Skips health, armor, totems and cancelled death events; removes whatever is still there. */
-    private static void reap(ServerPlayer p, Entity target) {
+    static void reap(ServerPlayer p, Entity target) {
         Dominion.release(target);
         sound(p, SoundEvents.PLAYER_ATTACK_CRIT, 3F, 0.4F);
         if (target.isRemoved()) return;
@@ -95,7 +95,7 @@ public class Death {
             return;
         }
         Skills.later(30, () -> { // stuck at 0 HP or refusing to die: take it out of the world
-            if (!target.isRemoved()) target.setRemoved(Entity.RemovalReason.KILLED);
+            if (!target.isRemoved()) TheEnd.erase(target);
             DOOMED.remove(target.getUUID());
         });
     }

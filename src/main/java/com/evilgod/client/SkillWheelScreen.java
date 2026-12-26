@@ -16,7 +16,7 @@ import org.joml.Matrix4f;
 import org.lwjgl.glfw.GLFW;
 
 public class SkillWheelScreen extends Screen {
-    private static final String[] NUMERALS = {"I", "II", "III", "IV", "V", "VI", "VII"};
+    private static final String[] NUMERALS = {"I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX"};
     private final int count = slots();
     private int selected = Math.floorMod(Math.max(ClientState.armed, 0), count);
     private float turn = selected;
@@ -24,7 +24,7 @@ public class SkillWheelScreen extends Screen {
     private static int slots() {
         var player = net.minecraft.client.Minecraft.getInstance().player;
         ClientState.Look look = player == null ? null : ClientState.LOOKS.get(player.getId());
-        return look != null && look.form >= 3 ? 7 : 4;
+        return look != null && look.form >= 3 ? 9 : 4;
     }
 
     public SkillWheelScreen() { super(Component.translatable("screen.evilgod.wheel")); }
@@ -43,7 +43,7 @@ public class SkillWheelScreen extends Screen {
     @Override
     public boolean isPauseScreen() { return false; }
 
-    private float ringRadius() { return Math.min(width, height) * 0.30F; }
+    private float ringRadius() { return Math.min(width, height) * (count > 7 ? 0.36F : 0.30F); }
 
     private float[] node(int i) {
         float a = (i - turn) * Mth.TWO_PI / count - Mth.HALF_PI;
@@ -74,13 +74,13 @@ public class SkillWheelScreen extends Screen {
         for (int i = 0; i < count; i++) {
             float[] n = node(i);
             boolean on = i == selected;
-            float rad = on ? 26 : 19;
+            float rad = count > 7 ? (on ? 21 : 16) : on ? 26 : 19;
             ring(g, n[0], n[1], 0, rad, on ? 0xFF8A0A1C : 0xF0180A10);
             ring(g, n[0], n[1], rad, rad + 2, on ? 0xFFFF5060 : 0xFF701020);
             g.drawCenteredString(font, Component.literal(NUMERALS[i]), (int) n[0], (int) n[1] - 4, 0xFFFFE0E0);
         }
-        g.drawCenteredString(font, Component.translatable("skill.evilgod." + selected), (int) cx, (int) cy - 10, 0xFFFF4050);
-        g.drawCenteredString(font, Component.translatable("skill.evilgod." + selected + ".desc"), (int) cx, (int) cy + 4, 0xFFD0B0B0);
+        g.drawCenteredString(font, Component.translatable(ClientState.skillKey(selected)), (int) cx, (int) cy - 10, 0xFFFF4050);
+        g.drawCenteredString(font, Component.translatable(ClientState.skillKey(selected) + ".desc"), (int) cx, (int) cy + 4, 0xFFD0B0B0);
         g.drawCenteredString(font, Component.translatable("screen.evilgod.hint"), (int) cx, height - 22, 0xFFA08080);
         super.render(g, mx, my, partial);
     }

@@ -92,6 +92,7 @@ public class Skills {
     }
 
     public static void disable(ServerPlayer p) {
+        Realm.goHome(p);
         data(p).putBoolean("demon", false);
         data(p).putInt("form", 0);
         BUSY.remove(p.getUUID());
@@ -191,6 +192,8 @@ public class Skills {
                 later(90, () -> { setForm(p, 3); sound(p, SoundEvents.LIGHTNING_BOLT_THUNDER, 3F, 0.5F); });
             }
             case 4, 5, 6 -> Dominion.use(p, skill - 4);
+            case 7 -> Realm.toggle(p);
+            case 8 -> Realm.banish(p);
             default -> {}
         }
     }

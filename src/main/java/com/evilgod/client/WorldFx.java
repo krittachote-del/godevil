@@ -1,6 +1,8 @@
 package com.evilgod.client;
 
 import com.evilgod.Arts;
+import com.evilgod.Realm;
+import com.evilgod.TheEnd;
 import com.evilgod.Death;
 import com.evilgod.Dominion;
 import com.evilgod.EvilGod;
@@ -43,6 +45,8 @@ public class WorldFx {
             if (f.type == Arts.EXCALIBUR) best = Math.max(best, .6F * ramp(t, 0, 30) * (1 - ramp(t, 66, 86)));
             if (f.type == Death.DEATH) best = Math.max(best, .95F * ramp(t, 0, 25) * (1 - ramp(t, 85, 110)));
             if (f.type == Death.MORPH && f.extra == 0) best = Math.max(best, .6F * ramp(t, 0, 12) * (1 - ramp(t, 38, 55)));
+            if (f.type == TheEnd.END) best = Math.max(best, .98F * ramp(t, 0, 20) * (1 - ramp(t, 92, 115)));
+            if (f.type == Realm.BANISH) best = Math.max(best, .6F * ramp(t, 0, 10) * (1 - ramp(t, 45, 62)));
         }
         return best;
     }
@@ -112,6 +116,7 @@ public class WorldFx {
         float time = ClientState.ticks + partial;
         MultiBufferSource.BufferSource items = mc.renderBuffers().bufferSource();
         Draw.begin();
+        if (mc.level.dimension() == Realm.VOID) voidFloor(p, cam);
         for (ClientState.Effect f : ClientState.FX) effect(p, cam, f, f.age(partial), items);
         for (Player pl : mc.level.players()) {
             if (pl.getMainHandItem().getItem() instanceof com.evilgod.SogetsuItem && !pl.isInvisible() && !pl.isSpectator() && !Cutscene.active())
@@ -240,6 +245,92 @@ public class WorldFx {
             box(p, true, 0xFFFF1020, s * size * .09F - size * .04F, -size * .03F, -size * .41F,
                     s * size * .09F + size * .04F, size * .015F, -size * .395F);
         p.popPose();
+    }
+
+    /** Faint grid so the invisible floor of the void can be read. */
+    private static void voidFloor(PoseStack p, Vec3 cam) {
+        p.pushPose();
+        double gx = Math.floor(cam.x / 4) * 4, gz = Math.floor(cam.z / 4) * 4;
+        move(p, new Vec3(gx, 1.01, gz), cam);
+        for (int i = -8; i <= 8; i++) {
+            beam(p, true, color(70 - Math.abs(i) * 7, 0xFF0A20), at(i * 4, 0, -32), at(i * 4, 0, 32), .05F);
+            beam(p, true, color(70 - Math.abs(i) * 7, 0xFF0A20), at(-32, 0, i * 4), at(32, 0, i * 4), .05F);
+        }
+        p.popPose();
+    }
+
+    public static void voidSky(PoseStack p, float time) {
+        Draw.begin();
+        float r = 80;
+        for (int i = 0; i < 8; i++) for (int j = 0; j < 16; j++) {
+            float a = -Mth.HALF_PI + i * Mth.PI / 8, b = a + Mth.PI / 8, c = j * Mth.TWO_PI / 16, d = c + Mth.TWO_PI / 16;
+            int shade = i < 4 ? 0xFF070003 : i == 4 ? 0xFF1C0208 : 0xFF0D0105;
+            quad(p, false, shade, dome(r, a, c), dome(r, a, d), dome(r, b, d), dome(r, b, c));
+        }
+        RandomSource seed = RandomSource.create(1234);
+        for (int i = 0; i < 16; i++) { // cracks across the sky
+            float a = seed.nextFloat() * 1.2F - .2F, c = seed.nextFloat() * Mth.TWO_PI;
+            float pulse = .55F + .45F * Mth.sin(time * .04F + i);
+            Vector3f last = dome(70, a, c);
+            for (int k = 0; k < 9; k++) {
+                a += (seed.nextFloat() - .4F) * .14F;
+                c += (seed.nextFloat() - .5F) * .2F;
+                Vector3f next = dome(70, a, c);
+                beam(p, true, color(120 * pulse, 0xFF0A20), last, next, 1.3F * (1 - k / 10F));
+                beam(p, true, color(220 * pulse, 0xFFD0D0), last, next, .22F * (1 - k / 10F));
+                last = next;
+            }
+        }
+        for (int i = 0; i < 90; i++) { // drifting shards
+            float c = seed.nextFloat() * Mth.TWO_PI + time * .0015F, a = seed.nextFloat() * 1.5F - .5F, s = .15F + seed.nextFloat() * .5F;
+            Vector3f at = dome(55, a, c);
+            box(p, true, color(150, i % 5 == 0 ? 0xFFFFFF : 0xC00018), at.x - s * .3F, at.y - s, at.z - s * .3F, at.x + s * .3F, at.y + s, at.z + s * .3F);
+        }
+        float turn = time * .15F * Mth.DEG_TO_RAD, k = Mth.cos(turn) * 34, m = Mth.sin(turn) * 34;
+        sprite(p, OUTER, at(0, 60, 0), at(k, 0, m), at(m, 0, -k), .55F);
+        sprite(p, INNER, at(0, 59, 0), at(k, 0, -m), at(-m, 0, -k), .55F);
+        Draw.flush(false);
+    }
+
+    /** A jagged tear in the air; local +Z goes through it. */
+    private static void rift(PoseStack p, float t, float open, long seedValue) {
+        if (open <= .01F) return;
+        float tall = 3.6F * Math.min(1, open * 2.5F), wide = 1.15F * ramp(open, .3F, 1);
+        RandomSource seed = RandomSource.create(seedValue);
+        int n = 22;
+        Vector3f[] left = new Vector3f[n + 1], right = new Vector3f[n + 1];
+        for (int i = 0; i <= n; i++) {
+            float u = i / (float) n, half = wide * (float) Math.pow(Mth.sin(u * Mth.PI), .8);
+            float bend = .18F * Mth.sin(u * 7) + (seed.nextFloat() - .5F) * .22F;
+            float jl = (seed.nextFloat() - .4F) * .38F * Mth.sin(u * Mth.PI), jr = (seed.nextFloat() - .4F) * .38F * Mth.sin(u * Mth.PI);
+            float live = .04F * Mth.sin(t * .5F + i * 1.9F);
+            left[i] = at(bend - half - jl * open + live, u * tall, 0);
+            right[i] = at(bend + half + jr * open + live, u * tall, 0);
+        }
+        for (int i = 0; i < n; i++) {
+            quad(p, false, 0xFF050002, left[i], right[i], right[i + 1], left[i + 1]);
+            for (Vector3f[] edge : new Vector3f[][]{left, right}) {
+                beam(p, true, color(110, 0xFF0014), edge[i], edge[i + 1], .34F);
+                beam(p, true, color(220, 0xFF2038), edge[i], edge[i + 1], .13F);
+                beam(p, true, color(255, 0xFFE0E0), edge[i], edge[i + 1], .04F);
+            }
+        }
+        for (int i = 0; i < 16; i++) { // cracks spreading into the air
+            Vector3f[] edge = i % 2 == 0 ? left : right;
+            Vector3f from = edge[1 + seed.nextInt(n - 1)];
+            float dx = (i % 2 == 0 ? -1 : 1) * (.2F + seed.nextFloat() * .5F), dy = seed.nextFloat() - .5F;
+            Vector3f mid = new Vector3f(from).add(dx * open, dy * open, 0);
+            Vector3f end = new Vector3f(mid).add(dx * .7F * open, (seed.nextFloat() - .5F) * open, 0);
+            beam(p, true, color(200, 0xFF1028), from, mid, .05F);
+            beam(p, true, color(140, 0xFF1028), mid, end, .025F);
+        }
+        for (int i = 0; i < 36; i++) { // matter being dragged in
+            float life = (t * .03F + i / 36F) % 1, a = i * 2.4F, r = 3.2F * (1 - life) * open;
+            float x = Mth.cos(a) * r, y = tall * .5F + Mth.sin(a) * r, z = Mth.sin(i * 1.7F) * 1.6F * (1 - life), s = .05F * (1 - life) + .015F;
+            box(p, true, color(255 * life, i % 4 == 0 ? 0xFFFFFF : 0xFF1830), x - s, y - s, z - s, x + s, y + s, z + s);
+        }
+        float a = t * .08F, k = Mth.cos(a) * wide * .85F, m = Mth.sin(a) * wide * .85F;
+        sprite(p, INNER, at(0, tall * .5F, 0), at(k, m * 1.5F, 0), at(-m, k * 1.5F, 0), .55F * open);
     }
 
     private static void effect(PoseStack p, Vec3 cam, ClientState.Effect f, float t, MultiBufferSource items) {
@@ -606,6 +697,54 @@ public class WorldFx {
                         if (t < 40) bolts(p, t, 6, 3, 9);
                     }
                 }
+            }
+            case TheEnd.END -> {
+                move(p, f.pos, cam);
+                float fade = 1 - ramp(t, 90, 115), in = ramp(t, 0, 30);
+                circle(p, .08F, 12 * in, t * 3, fade);
+                ground(p, OUTER, .12F, 30 * in, -t * 1.5F, .6F * fade);
+                RandomSource noise = RandomSource.create((long) (t / 3));
+                for (int i = 0; i < 90 * in; i++) { // the world breaking up
+                    float a = noise.nextFloat() * Mth.TWO_PI, r = 3 + noise.nextFloat() * 30, y = noise.nextFloat() * 18;
+                    float x = Mth.cos(a) * r, z = Mth.sin(a) * r, wide = .2F + noise.nextFloat() * 1.6F;
+                    box(p, true, color(150 * fade, i % 4 == 0 ? 0xFFFFFF : 0xFF0A20),
+                            x - wide, y, z - .05F, x + wide, y + .08F + noise.nextFloat() * .35F, z + .05F);
+                }
+                if (t >= 50) {
+                    float w = t - 50;
+                    sphere(p, true, color(110 * (1 - ramp(w, 0, 30)), 0xFF1028), w * 1.6F);
+                    wall(p, w * 1.8F, 14 * fade, color(180 * fade, 0xFF0A20));
+                    wall(p, w * 1.2F, 22 * fade, color(120 * fade, 0xFFF0F0));
+                    if (t < 72) bolts(p, t, 14, 28, 34);
+                }
+            }
+            case Realm.RIFT -> {
+                move(p, f.pos, cam);
+                p.mulPose(Axis.YP.rotationDegrees(-f.yaw));
+                float open = f.extra == 0 ? ramp(t, 0, 22) * (1 - ramp(t, 380, 400)) : 1 - ramp(t, 0, 20);
+                rift(p, f.extra == 0 ? t : t + 40, open, f.caster * 31L + 7);
+                circle(p, .05F, 2.2F * open, t, .8F * open);
+            }
+            case Realm.BANISH -> {
+                move(p, f.pos, cam);
+                p.mulPose(Axis.YP.rotationDegrees(-f.yaw));
+                float tall = Math.max(1, f.extra / 10F), open = ramp(t, 0, 18) * (1 - ramp(t, 40, 60));
+                float scale = Math.max(1, tall / 2.2F);
+                circle(p, .06F, (1.5F + tall) * open, t * 6, open);
+                p.pushPose();
+                p.translate(0, 0, .8F + tall * .35F);
+                p.scale(scale, scale, scale);
+                rift(p, t, open, 99);
+                p.popPose();
+                if (t > 10 && t < 34) // tendrils out of the tear, seizing the target
+                    for (int i = 0; i < 9; i++) {
+                        Vector3f from = at((i - 4) * .12F, scale * (.6F + i % 5 * .55F), .8F + tall * .35F);
+                        Vector3f to = at(Mth.sin(i * 2.1F + t * .3F) * .35F, tall * (i / 9F), 0);
+                        Vector3f tip = new Vector3f(from).lerp(to, ramp(t, 10, 22));
+                        beam(p, false, 0xFF12040A, from, tip, .13F);
+                        beam(p, true, color(180, 0xFF0A20), from, tip, .06F);
+                    }
+                if (t >= 32) wall(p, (t - 32) * .25F, .5F, color(220 * (1 - ramp(t, 32, 58)), 0xFF1030));
             }
             default -> {}
         }

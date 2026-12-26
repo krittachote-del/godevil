@@ -1,6 +1,8 @@
 package com.evilgod.client;
 
 import com.evilgod.Arts;
+import com.evilgod.Realm;
+import com.evilgod.TheEnd;
 import com.evilgod.Death;
 import com.evilgod.Dominion;
 import com.evilgod.EvilGod;
@@ -33,6 +35,8 @@ public class ClientEvents {
             GLFW.GLFW_KEY_V, "key.categories.evilgod");
 
     public static final KeyMapping MORPH = key("morph", GLFW.GLFW_KEY_J);
+    public static final KeyMapping RIFT = key("rift", GLFW.GLFW_KEY_U);
+    public static final KeyMapping BANISH = key("banish", GLFW.GLFW_KEY_I);
     public static final KeyMapping REVERT = key("revert", GLFW.GLFW_KEY_N);
     public static final KeyMapping[] ARTS = {key("art0", GLFW.GLFW_KEY_Z), key("art1", GLFW.GLFW_KEY_X),
             key("art2", GLFW.GLFW_KEY_C), key("art3", GLFW.GLFW_KEY_B), key("art4", GLFW.GLFW_KEY_H)};
@@ -57,6 +61,8 @@ public class ClientEvents {
         public static void keys(RegisterKeyMappingsEvent e) {
             e.register(WHEEL);
             e.register(REVERT);
+            e.register(RIFT);
+            e.register(BANISH);
             e.register(MORPH);
             for (KeyMapping k : ARTS) e.register(k);
         }
@@ -80,6 +86,10 @@ public class ClientEvents {
         }
         while (MORPH.consumeClick())
             if (!Cutscene.active() && holdingSword()) Net.CH.sendToServer(new Net.Action(-3));
+        while (RIFT.consumeClick())
+            if (!Cutscene.active()) Net.CH.sendToServer(new Net.Action(7));
+        while (BANISH.consumeClick())
+            if (!Cutscene.active()) Net.CH.sendToServer(new Net.Action(8));
         while (REVERT.consumeClick())
             if (!Cutscene.active()) Net.CH.sendToServer(new Net.Action(-2));
         for (int i = 0; i < ARTS.length; i++)
@@ -195,19 +205,20 @@ public class ClientEvents {
             int type = Cutscene.scene().type;
             int title = type <= Skills.FULL ? type : type - 5;
             if (type == Dominion.OVERWRITE) glitchBars(g, w, h, t);
+            if (type == TheEnd.END) errorScreen(g, w, h, t);
             if (t > 8)
                 g.drawCenteredString(mc.font, Component.translatable("skill.evilgod." + title), w / 2, h - bar / 2 - 4, 0xFFFF3040);
             // red flash at the moment of transformation
             float hit = type == Skills.FULL ? 90 : type == Skills.HALF ? 30 : type == Skills.LUCIFER ? 160
                     : type == Dominion.OVERWRITE ? 48 : type == Dominion.ABYSS ? 82 : type == Dominion.TIMESTOP ? 4 : type == Arts.EXCALIBUR ? 50 : type == Death.DEATH ? 60
-                    : type == Death.MORPH ? 32 : -100;
+                    : type == Death.MORPH ? 32 : type == TheEnd.END ? 50 : -100;
             if (t >= hit && t < hit + 12) g.fill(0, 0, w, h, (int) (170 * (1 - (t - hit) / 12)) << 24 | 0xFF2030);
         } else if (mc.screen == null) {
             if (holdingSword() && !mc.options.hideGui)
                 for (int i = 0; i < ARTS.length; i++) {
                     int wait = ClientState.artReady[i] - ClientState.ticks;
                     Component line = Component.literal("[").append(ARTS[i].getTranslatedKeyMessage()).append("] ")
-                            .append(Component.translatable("art.evilgod." + (i == 4 && holdingScythe() ? 5 : i)))
+                            .append(Component.translatable("art.evilgod." + (!holdingScythe() ? i : i == 4 ? 5 : i == 0 ? 6 : i)))
                             .append(wait > 0 ? " " + (wait / 20 + 1) : "");
                     g.drawString(mc.font, line, w - mc.font.width(line) - 5, h - 72 + i * 10, wait > 0 ? 0xFF777070 : 0xFFFF5060);
                 }
@@ -215,7 +226,7 @@ public class ClientEvents {
                 g.drawCenteredString(mc.font, Component.translatable("msg.evilgod.claim"), w / 2, h / 2 + 24, 0xFFFF4050);
             else if (ClientState.armed >= 0)
                 g.drawCenteredString(mc.font, Component.translatable("msg.evilgod.armed",
-                        Component.translatable("skill.evilgod." + ClientState.armed)), w / 2, h - 58, 0xFFFF6070);
+                        Component.translatable(ClientState.skillKey(ClientState.armed))), w / 2, h - 58, 0xFFFF6070);
         }
     }
 
@@ -226,6 +237,28 @@ public class ClientEvents {
             g.fill(x, y, x + length, y + 1 + r.nextInt(4), i % 3 == 0 ? 0x90FFFFFF : 0x90E0102A);
         }
         g.drawCenteredString(Minecraft.getInstance().font, Glitch.text("OVERWRITE THE END", 7), w / 2, h / 4, 0xFFFFFFFF);
+    }
+
+    private static void errorScreen(GuiGraphics g, int w, int h, float t) {
+        var font = Minecraft.getInstance().font;
+        RandomSource r = RandomSource.create((long) (t / 2) * 7);
+        for (int i = 0; i < (t > 48 ? 24 : 8); i++) {
+            int y = r.nextInt(h), x = r.nextInt(w);
+            g.fill(x, y, x + 20 + r.nextInt(w / 2), y + 1 + r.nextInt(5),
+                    i % 3 == 0 ? 0x80FFFFFF : i % 3 == 1 ? 0xA0E0102A : 0xC0000000);
+        }
+        String[] log = {"[FATAL] evilgod.TheEndException: world.exists == false", "    at reality.Entity.live(Entity.java:0)",
+                "    at scythe.TheEnd.now(TheEnd.java:999999)", "ERROR 0xDEAD: every being has reached THE END",
+                "> recovery failed. no survivors found."};
+        for (int i = 0; i < log.length && t > 8 + i * 8; i++)
+            g.drawString(font, Glitch.text(log[i], i), 8, h / 8 + 6 + i * 11, 0xFFFFFFFF);
+        if (t >= 48) {
+            g.pose().pushPose();
+            g.pose().translate(w / 2F + r.nextInt(5) - 2, h / 2F + r.nextInt(5) - 2, 0);
+            g.pose().scale(5, 5, 1);
+            g.drawCenteredString(font, Glitch.text("THE END", 13), 0, -4, 0xFFFFFFFF);
+            g.pose().popPose();
+        }
     }
 
     @SubscribeEvent
@@ -252,7 +285,7 @@ public class ClientEvents {
         tip.add(Component.empty());
         for (int i = 0; i < ARTS.length; i++)
             tip.add(Component.literal("[").append(ARTS[i].getTranslatedKeyMessage()).append("] ")
-                    .append(Component.translatable("art.evilgod." + (i == 4 && e.getItemStack().is(EvilGod.SCYTHE.get()) ? 5 : i)))
+                    .append(Component.translatable("art.evilgod." + (!e.getItemStack().is(EvilGod.SCYTHE.get()) ? i : i == 4 ? 5 : i == 0 ? 6 : i)))
                     .withStyle(ChatFormatting.GRAY));
         tip.add(Component.literal("[").append(MORPH.getTranslatedKeyMessage()).append("] ")
                 .append(Component.translatable("key.evilgod.morph")).withStyle(ChatFormatting.DARK_RED));

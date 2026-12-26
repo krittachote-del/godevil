@@ -2,6 +2,7 @@ package com.evilgod.client;
 
 import com.evilgod.Arts;
 import com.evilgod.Death;
+import com.evilgod.TheEnd;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelPart;
@@ -23,6 +24,14 @@ public class SwordPose {
 
     public static final HumanoidModel.ArmPose SCYTHE = HumanoidModel.ArmPose.create("EVILGOD_SCYTHE", true,
             (model, entity, hand) -> {
+                float e = age(entity, TheEnd.END);
+                if (e >= 0) { // raise the scythe high, then bring it down
+                    float high = Mth.lerp(ease(e / 24), -0.4F, -2.9F);
+                    float x = Mth.lerp(ease((e - 46) / 6), high, -0.5F);
+                    both(model.rightArm, x, 1);
+                    both(model.leftArm, x, -1);
+                    return;
+                }
                 float d = age(entity, Death.DEATH);
                 if (d >= 0) { // wind up over the shoulder, then one wide cut
                     float wind = ease(d / 30), cut = ease((d - 54) / 8);
@@ -62,6 +71,7 @@ public class SwordPose {
         float t = age(entity, Arts.EXCALIBUR);
         if (t >= 0 && t < 70) return EXCALIBUR;
         float d = age(entity, Death.DEATH), m = age(entity, Death.MORPH);
-        return d >= 0 && d < 90 || m >= 0 && m < 46 ? SCYTHE : null;
+        float end = age(entity, TheEnd.END);
+        return end >= 0 && end < 80 || d >= 0 && d < 90 || m >= 0 && m < 46 ? SCYTHE : null;
     }
 }
