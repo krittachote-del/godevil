@@ -59,11 +59,16 @@
  "skill.evilgod.rift": "Dimensional Rift",
  "skill.evilgod.rift.desc": "Open a door to the void and walk in or out",
  "skill.evilgod.banish": "Banish",
- "skill.evilgod.banish.desc": "Imprison the target in the void",
+ "skill.evilgod.banish.desc": "Drag everyone nearby into the void",
  "skill.evilgod.12": "BANISHMENT",
  "key.evilgod.rift": "Open/close the rift",
  "key.evilgod.banish": "Banish target",
  "msg.evilgod.riftneed": "You need the full demon god form (skill IV)",
- "msg.evilgod.banished": "%s was banished to the void",
- "msg.evilgod.novoid": "The void dimension is missing; reload the world"
+ "msg.evilgod.banished": "%s were dragged into the void",
+ "msg.evilgod.novoid": "The void dimension is missing; reload the world",
+ "msg.evilgod.nobody": "No one is nearby",
+ "item.evilgod.reaper_body": "Reaper body",
+ "item.evilgod.reaper_jaw": "Reaper jaw",
+ "item.evilgod.reaper_cloak": "Reaper cloak",
+ "item.evilgod.reaper_arm": "Reaper arm"
 }

@@ -1,0 +1,1 @@
+{"loader": "forge:obj", "model": "evilgod:models/item/reaper_cloak.obj", "flip_v": true, "automatic_culling": false, "textures": {"mesh": "evilgod:item/reaper", "particle": "evilgod:item/reaper"}}

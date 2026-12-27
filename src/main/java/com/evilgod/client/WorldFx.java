@@ -20,6 +20,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
+import org.joml.Quaternionf;
 import org.joml.Vector3f;
 import static com.evilgod.client.Draw.*;
 
@@ -224,26 +225,63 @@ public class WorldFx {
         }
     }
 
-    /** A hooded figure in a torn robe, facing -Z. */
-    private static void reaper(PoseStack p, float size, float fade, float t) {
-        if (fade <= .05F) return;
-        float shoulder = size * 1.45F;
-        for (int i = 0; i < 16; i++) {
-            float a = i * Mth.TWO_PI / 16, b = a + Mth.TWO_PI / 16;
-            float flap = .1F * size * Mth.sin(t * .2F + i * 2.1F), hem = (i % 2) * size * .22F;
-            quad(p, false, i % 2 == 0 ? 0xFF09050A : 0xFF170B14,
-                    at(Mth.cos(a) * size * .34F, shoulder, Mth.sin(a) * size * .24F),
-                    at(Mth.cos(b) * size * .34F, shoulder, Mth.sin(b) * size * .24F),
-                    at(Mth.cos(b) * size * .78F + flap, hem, Mth.sin(b) * size * .6F),
-                    at(Mth.cos(a) * size * .78F + flap, hem, Mth.sin(a) * size * .6F));
+    /** The Grim Reaper: skull, hood, torn robe, and bony arms that hold and swing the scythe. Faces -Z. */
+    private static void reaper(PoseStack p, MultiBufferSource items, float size, float t) {
+        float swing = ramp(t, 53, 63);
+        p.scale(size, size, size);
+        p.mulPose(Axis.XP.rotationDegrees(-16 * swing)); // lunges with the cut
+        float turn = t * .03F, c = Mth.cos(turn) * .62F, s = Mth.sin(turn) * .62F;
+        sprite(p, INNER, at(0, .8F, .4F), at(c, s, 0), at(-s, c, 0), .75F); // halo of death
+        for (int i = 0; i < 2; i++) { // two cloak layers in the wind
+            p.pushPose();
+            p.translate(0, 6 / 16F, 2.5F / 16);
+            p.mulPose(Axis.XP.rotationDegrees(-4 - 9 * i - 7 * Mth.sin(t * .09F + i * 2) - 14 * swing));
+            p.mulPose(Axis.ZP.rotationDegrees(3 * Mth.sin(t * .07F + i * 3)));
+            p.scale(1 + .12F * i, 1 + .06F * i, 1);
+            sword(p, items, EvilGod.REAPER_CLOAK.get(), 1);
+            p.popPose();
         }
         p.pushPose();
-        p.translate(0, shoulder + size * .26F, 0);
-        sphere(p, false, 0xFF0D060E, size * .36F);
-        box(p, false, 0xFF000000, -size * .2F, -size * .2F, -size * .39F, size * .2F, size * .14F, -size * .3F);
-        for (int s = -1; s <= 1; s += 2)
-            box(p, true, 0xFFFF1020, s * size * .09F - size * .04F, -size * .03F, -size * .41F,
-                    s * size * .09F + size * .04F, size * .015F, -size * .395F);
+        sword(p, items, EvilGod.REAPER_BODY.get(), 1);
+        p.popPose();
+        float gape = Math.max(ramp(t, 22, 30) * (1 - ramp(t, 42, 50)), swing); // the jaw drops
+        p.pushPose();
+        p.translate(0, 10.4F / 16, .2F / 16);
+        p.mulPose(Axis.XP.rotationDegrees(-4 - 26 * gape));
+        sword(p, items, EvilGod.REAPER_JAW.get(), 1);
+        p.popPose();
+        float angle = (-62 * (1 - swing) + 118 * swing) * Mth.DEG_TO_RAD;
+        Vector3f grip = at(0, 1, -10), along = at(-Mth.sin(angle) * 7, Mth.cos(angle) * 7, 0);
+        arm(p, items, at(6.2, 5.6, .4), new Vector3f(grip).add(along));
+        arm(p, items, at(-6.2, 5.6, .4), new Vector3f(grip).sub(along));
+        if (t > 12) {
+            p.pushPose();
+            p.translate(grip.x / 16, grip.y / 16, grip.z / 16);
+            p.mulPose(Axis.ZP.rotation(angle));
+            sword(p, items, EvilGod.SCYTHE.get(), 1.15F * ramp(t, 12, 28));
+            p.popPose();
+        }
+        float flare = .55F + .2F * Mth.sin(t * .6F) + .45F * swing;
+        for (int side = -1; side <= 1; side += 2) { // burning eyes
+            Vector3f eye = at(side * .9 / 16, 12.05 / 16, -2.7 / 16);
+            beam(p, true, color(230 * flare, 0xFF1020), new Vector3f(eye).add(-.06F, 0, 0), new Vector3f(eye).add(.06F, 0, 0), .035F);
+            beam(p, true, color(130 * flare, 0xFF2030), eye, new Vector3f(eye).add(side * .12F, .1F + .02F * Mth.sin(t), .05F), .018F);
+        }
+        for (int i = 0; i < 16; i++) { // black mist under the robe
+            float a = i * Mth.TWO_PI / 16 + t * .03F, h = (t * .02F + i * .37F) % 1;
+            beam(p, false, (int) (170 * (1 - h)) << 24 | 0x08040A, at(Mth.cos(a) * .6F, -1.45 + h * .8, Mth.sin(a) * .45F),
+                    at(Mth.cos(a + .5F) * .75F, -1.3 + h * .8, Mth.sin(a + .5F) * .55F), .1F);
+        }
+    }
+
+    private static void arm(PoseStack p, MultiBufferSource items, Vector3f shoulder, Vector3f hand) {
+        Vector3f reach = new Vector3f(hand).sub(shoulder);
+        float length = reach.length();
+        p.pushPose();
+        p.translate(shoulder.x / 16, shoulder.y / 16, shoulder.z / 16);
+        p.mulPose(new Quaternionf().rotationTo(new Vector3f(0, -1, 0), reach.normalize()));
+        p.scale(1, length / 15, 1);
+        sword(p, items, EvilGod.REAPER_ARM.get(), 1);
         p.popPose();
     }
 
@@ -622,17 +660,11 @@ public class WorldFx {
                     beam(p, false, 0xFF1A0A10, from, to, .12F);
                     beam(p, true, 0xA0FF0A20, from, to, .05F);
                 }
-                float size = Math.max(2.3F, tall * 1.4F), rise = ramp(t, 6, 34);
-                p.pushPose();
-                p.translate(0, (rise - 1) * size * 2.2F, 1.2F + tall * .5F);
-                if (rise > 0) reaper(p, size, fade, t);
-                p.popPose();
-                if (t > 14) { // the reaper's scythe
-                    float swing = ramp(t, 53, 63);
-                    p.pushPose();
-                    p.translate(size * .9F, size * 1.2F, .35F);
-                    p.mulPose(Axis.ZP.rotationDegrees(-70 * (1 - swing) + 118 * swing));
-                    sword(p, items, EvilGod.SCYTHE.get(), size * 1.25F * ramp(t, 14, 34) * fade);
+                float k = Math.max(2.3F, tall * 1.4F) * .95F, rise = ramp(t, 4, 26);
+                if (rise > 0 && fade > 0) {
+                    p.pushPose(); // floats up out of the pool, sinks back at the end
+                    p.translate(0, k * (1.42F + (rise - 1) * 2.6F - (1 - fade) * 3.2F) + .14F * Mth.sin(t * .11F), 1.2F + tall * .5F);
+                    reaper(p, items, k, t);
                     p.popPose();
                 }
                 if (t > 56 && t < 78) {
@@ -728,23 +760,28 @@ public class WorldFx {
             case Realm.BANISH -> {
                 move(p, f.pos, cam);
                 p.mulPose(Axis.YP.rotationDegrees(-f.yaw));
-                float tall = Math.max(1, f.extra / 10F), open = ramp(t, 0, 18) * (1 - ramp(t, 40, 60));
-                float scale = Math.max(1, tall / 2.2F);
-                circle(p, .06F, (1.5F + tall) * open, t * 6, open);
+                float open = ramp(t, 0, 14) * (1 - ramp(t, 52, 74)), range = f.extra;
                 p.pushPose();
-                p.translate(0, 0, .8F + tall * .35F);
-                p.scale(scale, scale, scale);
+                p.translate(0, -3.2F, 0);
+                p.scale(1.8F, 1.8F, 1.8F);
                 rift(p, t, open, 99);
                 p.popPose();
-                if (t > 10 && t < 34) // tendrils out of the tear, seizing the target
-                    for (int i = 0; i < 9; i++) {
-                        Vector3f from = at((i - 4) * .12F, scale * (.6F + i % 5 * .55F), .8F + tall * .35F);
-                        Vector3f to = at(Mth.sin(i * 2.1F + t * .3F) * .35F, tall * (i / 9F), 0);
-                        Vector3f tip = new Vector3f(from).lerp(to, ramp(t, 10, 22));
-                        beam(p, false, 0xFF12040A, from, tip, .13F);
-                        beam(p, true, color(180, 0xFF0A20), from, tip, .06F);
-                    }
-                if (t >= 32) wall(p, (t - 32) * .25F, .5F, color(220 * (1 - ramp(t, 32, 58)), 0xFF1030));
+                RandomSource seed = RandomSource.create(7);
+                for (int i = 0; i < 100 && t < 40; i++) { // everything nearby streaming into the tear
+                    float a = seed.nextFloat() * Mth.TWO_PI, far = 4 + seed.nextFloat() * (range - 4), high = seed.nextFloat() * 5 - 2.4F;
+                    float q = (t * .035F + seed.nextFloat()) % 1, q2 = Math.min(1, q + .07F);
+                    float r = far * (1 - q * q), r2 = far * (1 - q2 * q2);
+                    beam(p, true, color(230 * q * open, i % 4 == 0 ? 0xFFD0D0 : 0xFF1028),
+                            at(Mth.cos(a + q * 4) * r, high * (1 - q), Mth.sin(a + q * 4) * r),
+                            at(Mth.cos(a + q2 * 4) * r2, high * (1 - q2), Mth.sin(a + q2 * 4) * r2), .14F);
+                }
+                for (int i = 0; i < 3; i++) { // rings closing in
+                    float q = (t * .04F + i / 3F) % 1;
+                    p.pushPose();
+                    p.translate(0, -2.4F, 0);
+                    wall(p, range * (1 - q) * .6F + 1, .25F, color(190 * q * open, 0xFF1028));
+                    p.popPose();
+                }
             }
             default -> {}
         }

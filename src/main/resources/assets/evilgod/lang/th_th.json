@@ -59,11 +59,16 @@
  "skill.evilgod.rift": "รอยแยกมิติ",
  "skill.evilgod.rift.desc": "เปิดประตูสู่ความว่างเปล่า แล้วเดินเข้าออก",
  "skill.evilgod.banish": "เนรเทศ",
- "skill.evilgod.banish.desc": "ขังเป้าหมายไว้ในความว่างเปล่า",
+ "skill.evilgod.banish.desc": "ดูดทุกตัวรอบๆ เข้าไปขังในความว่างเปล่า",
  "skill.evilgod.12": "เนรเทศสู่ความว่างเปล่า",
  "key.evilgod.rift": "เปิด/ปิดรอยแยกมิติ",
  "key.evilgod.banish": "เนรเทศเป้าหมาย",
  "msg.evilgod.riftneed": "ต้องอยู่ในร่างเทพปีศาจ (สกิล IV)",
- "msg.evilgod.banished": "%s ถูกเนรเทศสู่ความว่างเปล่า",
- "msg.evilgod.novoid": "ไม่พบมิติว่างเปล่า ลองปิดแล้วเปิดโลกใหม่"
+ "msg.evilgod.banished": "%s ตัวถูกดูดเข้าสู่ความว่างเปล่า",
+ "msg.evilgod.novoid": "ไม่พบมิติว่างเปล่า ลองปิดแล้วเปิดโลกใหม่",
+ "msg.evilgod.nobody": "ไม่มีใครอยู่ใกล้ๆ",
+ "item.evilgod.reaper_body": "Reaper body",
+ "item.evilgod.reaper_jaw": "Reaper jaw",
+ "item.evilgod.reaper_cloak": "Reaper cloak",
+ "item.evilgod.reaper_arm": "Reaper arm"
 }

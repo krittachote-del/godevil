@@ -42,8 +42,8 @@ public class Cutscene {
             {54, 8, 5, -9, 0, 1, 16}, {80, 9, 7, -10, 0, 1, 18}};
 
     private static final float[][] DEATH = {
-            {0, 2.5F, 1.5F, -5, 0, 1.5F, 0}, {28, -5, 1, -4, 0, 3, 1.5F}, {50, -1.5F, 2.5F, -10, 0, 3.2F, 1},
-            {62, 1, 1.4F, -7, 0, 2, 0}, {100, 4, 4, -10, 0, 2, 0}};
+            {0, 2.5F, 1.5F, -5, 0, 2, 0}, {30, -.9F, 5.3F, -2.8F, 0, 5.4F, 2}, {44, 1.6F, 4.6F, -3.4F, 0, 5.1F, 2},
+            {53, -1.5F, 3, -10, 0, 3.6F, 1}, {63, 1, 2, -9, 0, 3, 1}, {100, 4, 4, -11, 0, 3, 1}};
     private static final float[][] MORPH = {
             {0, 0, 1.6F, 5, 0, 1.6F, 0}, {18, 4.5F, 2.5F, 2.5F, 0, 2.8F, 0}, {34, -3.5F, 1.2F, 4, 0, 2, 0},
             {50, -.5F, 1.3F, 4.5F, 0, 1.5F, 0}};
@@ -53,7 +53,7 @@ public class Cutscene {
             {70, 0, 14, -18, 0, 0, 6}, {95, 0, 19, -25, 0, 0, 8}};
 
     private static final float[][] BANISH = {
-            {0, 4, 1.5F, -5, 0, 1.3F, 0}, {25, -4, 2, -4, 0, 1.3F, .5F}, {48, 0, 2.2F, -7, 0, 1.5F, 1}};
+            {0, 7, 3, -16, 0, 0, 0}, {28, -11, 5, -12, 0, 0, 0}, {55, 0, 7, -20, 0, 0, 0}};
 
     private static ClientState.Effect scene;
     private static Marker camera;
@@ -110,6 +110,10 @@ public class Cutscene {
         float[] v = new float[7];
         for (int c = 1; c < 7; c++)
             v[c] = Mth.catmullrom(u, k[Math.max(i - 1, 0)][c], k[i][c], k[i + 1][c], k[Math.min(i + 2, k.length - 1)][c]);
+        if (scene.type == Death.DEATH) { // bigger targets get a bigger reaper, so stand further back
+            float grow = Math.max(1, scene.extra / 20F);
+            for (int c = 1; c < 7; c++) v[c] *= grow;
+        }
         Vec3 pos = world(scene, v[1], v[2], v[3]);
         Vec3 d = world(scene, v[4], v[5], v[6]).subtract(pos);
         float yaw = (float) (Mth.atan2(d.z, d.x) * Mth.RAD_TO_DEG) - 90;

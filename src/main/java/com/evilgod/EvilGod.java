@@ -24,6 +24,14 @@ public class EvilGod {
         return ITEMS.register(id, () -> new SogetsuItem(label));
     }
 
+    // meshes of the Grim Reaper, drawn by the Death cutscene (not obtainable)
+    public static final RegistryObject<Item> REAPER_BODY = prop("reaper_body"), REAPER_JAW = prop("reaper_jaw"),
+            REAPER_CLOAK = prop("reaper_cloak"), REAPER_ARM = prop("reaper_arm");
+
+    private static RegistryObject<Item> prop(String id) {
+        return ITEMS.register(id, () -> new Item(new Item.Properties()));
+    }
+
     public EvilGod() {
         IEventBus bus = FMLJavaModLoadingContext.get().getModEventBus();
         ITEMS.register(bus);

@@ -71,7 +71,7 @@ public class ClientState {
             case Death.MORPH -> m.extra() == 0 ? 55 : 18;
             case TheEnd.END -> 115;
             case Realm.RIFT -> m.extra() == 0 ? 400 : 20;
-            case Realm.BANISH -> 62;
+            case Realm.BANISH -> 75;
             default -> 40;
         };
         if (m.type() == Skills.CLAIM) FX.removeIf(f -> f.type == Skills.SUMMON && f.caster == m.caster());
@@ -92,7 +92,7 @@ public class ClientState {
                 case Death.DEATH -> 100;
                 case Death.MORPH -> m.extra() == 0 ? 50 : 0;
                 case TheEnd.END -> 95;
-                case Realm.BANISH -> 48;
+                case Realm.BANISH -> 55;
                 default -> 0;
             };
             if (length > 0) Cutscene.start(effect, length);

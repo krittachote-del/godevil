@@ -32,6 +32,10 @@ public class TheEnd {
     private static final Map<EntityType<?>, Long> BANNED = new HashMap<>(); // no respawning for 10 s
     private static EntityDataAccessor<Float> healthId;
 
+    static void ban(EntityType<?> type, ServerLevel level) { BANNED.put(type, level.getGameTime() + 200); }
+
+    static void unban() { BANNED.clear(); }
+
     public static boolean cast(ServerPlayer p) {
         if (!Skills.isDemon(p) || !p.hasPermissions(2)) {
             p.displayClientMessage(Component.translatable("msg.evilgod.need"), true);
@@ -111,7 +115,7 @@ public class TheEnd {
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void join(EntityJoinLevelEvent ev) {
-        if (ev.getLevel().isClientSide() || ev.loadedFromDisk() || ev.getEntity() instanceof Player) return;
+        if (ev.getLevel().isClientSide() || ev.loadedFromDisk() || ev.getEntity() instanceof Player || Realm.ours) return;
         Long until = BANNED.get(ev.getEntity().getType());
         if (until != null && ev.getLevel().getGameTime() < until) ev.setCanceled(true);
     }

@@ -8,3 +8,4 @@ Use: /evilgod , V = skill wheel, right-click = cast. /evilgod off
 1.4: long slim sword, animated scythe (J), H on scythe = Death.
 1.5: scythe Z = THE END (all creatures in loaded chunks of the current dimension).
 1.6: void dimension. U = rift, I = banish (full demon form). /evilgod release <name|all>.
+1.7: new Grim Reaper meshes. Banish takes everything within 32 blocks and survives boss overrides.
